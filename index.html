@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Contador de células</title>
+<meta name="description" content="Contador diferencial de células para sangre periférica y médula ósea.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#43217a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Contador">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="icon" type="image/png" href="iconos/icono-192.png">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fuente/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fuente/atkinson-700.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#170f24);--ink:light-dark(#24123f,#f3ecfa);--soft:light-dark(#66567d,#b9a9cf);
+  --head:light-dark(#43217a,#2c1650);--line:light-dark(#cfc3df,#4a3868);--field:light-dark(#fff,#231735);
+  --gran:light-dark(#fbd3dd,#5b2740);--mono:light-dark(#dccff5,#40306e);--eri:light-dark(#ffd2bd,#643223);--otro:light-dark(#e9e5ee,#352b45);
+  --go:light-dark(#d14a16,#e8622c)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+main{max-width:620px;margin:0 auto;padding:0 16px 32px;outline:none}
+h1{margin:0 -16px 20px;padding:18px 16px;background:var(--head);color:#fff;font-size:26px;line-height:1.1}
+h2{font-size:18px;margin:28px 0 8px}
+p{margin:8px 0}.nota{color:var(--soft);font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--field);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.go{width:100%;min-height:56px;border:0;background:light-dark(#b93d0d,#e8622c);color:light-dark(#fff,#1c0a02);font-weight:700;font-size:19px}
+input,select,textarea{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+label{display:block;font-weight:700;margin:20px 0 6px}
+.op{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.op.m{grid-template-columns:repeat(4,minmax(0,1fr))}
+.op button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head);font-weight:700}
+.fila{display:flex;gap:8px}.fila>*{flex:1}
+#id{font-size:26px;font-weight:700;min-height:60px}
+.aviso{color:light-dark(#a82c00,#ff9a70);font-weight:700}
+details{border-top:1px solid var(--line);padding:4px 0}summary{padding:12px 0;cursor:pointer;font-weight:700}
+#hist button{display:block;width:100%;text-align:start;margin-bottom:8px}
+#instalar ol{padding-inline-start:24px;font-size:19px}#instalar li{margin:14px 0}
+
+#conteo{height:100%;display:flex;flex-direction:column;padding-bottom:12px}
+#conteo header{margin:0 -16px;padding:10px 16px 12px;background:var(--head);color:#fff}
+#conteo header div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+#conteo header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tot{font-size:38px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#tot small{font-size:20px;font-weight:400}
+#barra{height:8px;background:#ffffff40;border-radius:4px;margin-top:6px;overflow:hidden}#barra i{display:block;height:100%;background:#ffb08f}
+#pag{margin-top:10px}
+#grilla{flex:1;min-height:300px;display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#grilla button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4px 2px;border:3px solid transparent;overflow:hidden;user-select:none;-webkit-user-select:none;line-height:1.15}
+#grilla button.ult{border-color:var(--go)}
+#grilla b{font-size:30px;font-variant-numeric:tabular-nums}
+#grilla .n{font-size:15px;white-space:nowrap}#grilla .p{font-size:14px;color:light-dark(#4b3a66,#d3c5e6)}
+#grilla .k{position:absolute;top:3px;left:7px;font-size:14px;font-weight:700;color:light-dark(#4b3a66,#d3c5e6)}
+.gran{background:var(--gran)!important}.mono{background:var(--mono)!important}.eri{background:var(--eri)!important}.otro{background:var(--otro)!important}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:7px 0;border-bottom:1px solid var(--line);text-align:start;font-weight:400}th{font-weight:700}
+td:nth-child(n+2),th:nth-child(n+2){text-align:end;padding-inline-start:12px}td:last-child{font-weight:700}
+.me{font-size:22px;font-weight:700}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,Consolas,monospace;user-select:text;-webkit-user-select:text}
+.sep{margin-top:8px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(360px,calc(100vw - 32px));background:var(--field);color:var(--ink)}dialog::backdrop{background:#170f24b0}
+dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<main id="instalar" tabindex="-1" hidden>
+  <h1>Instala el contador</h1>
+  <p>Instálalo antes de escribir tus datos. Así quedan guardados en la app y funciona sin internet.</p>
+  <ol>
+    <li>Abre esta página en <b>Safari</b>.</li>
+    <li>Toca <b>Compartir</b>, el cuadrado con una flecha hacia arriba. Si no lo ves, toca primero <b>···</b></li>
+    <li>Elige <b>Agregar a inicio</b> (o “Agregar a pantalla de inicio”).</li>
+    <li>Cierra Safari y abre <b>Contador</b> desde su ícono.</li>
+  </ol>
+  <p style="margin-top:28px"><button id="sinInstalar">Usar sin instalar</button></p>
+  <p class="nota">Sin instalar, el teléfono puede borrar tus datos si pasas varios días sin abrir la página.</p>
+</main>
+
+<main id="datos" tabindex="-1" hidden>
+  <h1>Datos para los informes</h1>
+  <p>Aparecen en cada informe y quedan guardados solo en este teléfono.</p>
+  <label for="inst">Institución</label>
+  <input id="inst" maxlength="80" autocomplete="organization">
+  <div id="cajaOp1"><label for="op1">Operador</label>
+    <input id="op1" maxlength="40" autocomplete="name">
+    <p class="nota">Tu nombre o iniciales. Después puedes agregar a más personas.</p></div>
+  <p id="avisoDatos" class="aviso" role="alert" hidden></p>
+  <p style="margin:24px 0"><button class="go" id="guardarDatos">Guardar</button></p>
+  <div id="cajaImp"><h2>¿Vienes de otro teléfono?</h2>
+    <p><button data-importar>Importar un respaldo</button></p></div>
+  <button id="volver" hidden>Volver sin cambiar</button>
+</main>
+
+<main id="inicio" tabindex="-1" hidden>
+  <h1>Contador de células</h1>
+  <label for="id">Número de muestra</label>
+  <input id="id" inputmode="numeric" autocomplete="off" maxlength="14">
+  <p class="nota">Usa solo el número, nunca datos del paciente.</p>
+  <p id="aviso" class="aviso" role="alert" hidden></p>
+
+  <h2>Plantilla</h2>
+  <div class="op" id="plantillas"></div>
+  <h2>Meta</h2>
+  <div class="op m" id="metas"></div>
+  <div id="cajaOtra" hidden><label for="otra">¿Cuántas células?</label><input id="otra" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+  <label for="operador">Operador</label>
+  <select id="operador"></select>
+  <p style="margin:24px 0"><button class="go" id="empezar">Empezar a contar</button></p>
+
+  <details><summary>Institución y operadores</summary>
+    <p>Institución: <b id="verInst"></b></p>
+    <p><button id="editarDatos">Cambiar institución</button></p>
+    <label for="nuevoOp">Agregar operador</label><input id="nuevoOp" maxlength="40" autocomplete="off">
+    <p class="fila"><button id="addOp">Agregar</button><button id="delOp">Quitar el elegido</button></p></details>
+  <details><summary>Conteos guardados en este teléfono</summary>
+    <div id="hist"></div>
+    <p class="nota">Se guardan los últimos 30. Es una copia de apoyo: copia y envía los informes importantes.</p></details>
+  <details><summary>Respaldo</summary>
+    <p>Guarda en un archivo la institución, los operadores, las plantillas y los conteos. Sirve para pasar todo a otro teléfono.</p>
+    <p class="fila"><button id="exportar">Exportar</button><button data-importar>Importar</button></p>
+    <p id="avisoResp" role="status"></p></details>
+  <details><summary>Crear plantilla</summary>
+    <label for="nomPl">Nombre</label><input id="nomPl" maxlength="30" autocomplete="off">
+    <label for="tipos">Tipos de célula, uno por línea</label><textarea id="tipos" rows="6"></textarea>
+    <p class="nota">Pon ~ delante de un tipo para contarlo aparte, sin sumar al total. “Otros” se agrega solo.</p>
+    <p class="fila"><button id="addPl">Guardar plantilla</button><button id="delPl">Borrar la elegida</button></p>
+    <p id="avisoPl" role="status"></p></details>
+  <details><summary>Probar teclado externo</summary>
+    <p>Conecta el teclado, toca este texto y pulsa sus teclas una por una.</p>
+    <p class="me" id="tecla" role="status">Todavía no llega ninguna tecla</p></details>
+  <p><label for="son" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="son" style="width:24px;min-height:24px"> Sonido al contar</label></p>
+</main>
+
+<main id="conteo" tabindex="-1" hidden>
+  <header><div><span id="cId"></span><span id="cPl"></span></div><div id="tot"></div><div id="barra"><i></i></div></header>
+  <div class="op" id="pag"></div>
+  <div id="grilla"></div>
+  <div class="fila"><button id="salir">Descartar</button><button id="terminar" class="go" style="flex:2;min-height:48px">Terminar</button></div>
+</main>
+
+<main id="resumen" tabindex="-1" hidden>
+  <h1 id="rTit"></h1>
+  <p id="rInst" style="font-weight:700"></p><p id="rSub"></p><p class="me" id="rMe"></p>
+  <p><button class="go" id="copiar">Copiar informe</button></p>
+  <p id="copiado" role="status" class="nota"></p>
+  <table><thead><tr><th>Célula</th><th>N.º</th><th>%</th></tr></thead><tbody id="rTab"></tbody></table>
+  <p id="rNota" class="nota"></p>
+  <div class="fila" style="margin-top:16px"><button id="seguir">Seguir contando</button><button id="nueva">Nueva muestra</button></div>
+  <details class="sep"><summary>Ver texto del informe</summary><pre id="texto"></pre></details>
+</main>
+
+<input type="file" id="archivo" accept=".json,application/json" hidden>
+<dialog id="dlg"><p id="dlgT"></p><div class="fila"><button id="dlgNo">No</button><button id="dlgSi" class="go" style="min-height:48px">Sí</button></div></dialog>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+
+// ---------- Plantillas: [nombre, nombre corto, grupo de color, serie M/E, aparte] ----------
+const FIJAS = [
+  { nombre: "Sangre periférica", cats: [
+    ["Neutrófilos segmentados", "Segmentados", "gran"], ["Neutrófilos baciliformes", "Baciliformes", "gran"],
+    ["Linfocitos", "Linfocitos", "mono"], ["Monocitos", "Monocitos", "mono"],
+    ["Eosinófilos", "Eosinófilos", "gran"], ["Basófilos", "Basófilos", "gran"],
+    ["Linfocitos reactivos", "Linf. react.", "mono"], ["Mielocitos y metamielocitos", "Mielo/Meta", "gran"],
+    ["Blastos", "Blastos", "otro"], ["Otros", "Otros", "otro"], ["Eritroblastos", "Eritroblast.", "eri", "", true]] },
+  { nombre: "Médula ósea", cats: [
+    ["Blastos", "Blastos", "gran", "M"], ["Promielocitos", "Promieloc.", "gran", "M"], ["Mielocitos", "Mielocitos", "gran", "M"],
+    ["Metamielocitos", "Metamieloc.", "gran", "M"], ["Neutrófilos baciliformes", "Baciliformes", "gran", "M"],
+    ["Neutrófilos segmentados", "Segmentados", "gran", "M"], ["Eosinófilos", "Eosinófilos", "gran", "M"],
+    ["Basófilos", "Basófilos", "gran", "M"], ["Monocitos", "Monocitos", "mono"], ["Linfocitos", "Linfocitos", "mono"],
+    ["Células plasmáticas", "Plasmáticas", "mono"], ["Proeritroblastos", "Proeritrob.", "eri", "E"],
+    ["Eritroblastos basófilos", "Erit. basóf.", "eri", "E"], ["Eritroblastos policromatófilos", "Erit. polic.", "eri", "E"],
+    ["Eritroblastos ortocromáticos", "Erit. ortoc.", "eri", "E"], ["Otros", "Otros", "otro"]] }
+];
+const TECLAS = "1234567890.", ORDEN = "7894561230.", POR = 11, METAS = [100, 200, 500];
+const VISTAS = ["instalar", "datos", "inicio", "conteo", "resumen"];
+
+// ---------- Estado, guardado en este teléfono ----------
+const LL = "contador-celulas-v1";
+let S = { vista: "inicio", inst: "", id: "", pl: 0, meta: 100, otra: "", op: 0, sonido: true,
+          ops: [], propias: [], hist: [], c: null, sinInstalar: false };
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(LL)) || {}); } catch {}
+const guardar = () => { try { localStorage.setItem(LL, JSON.stringify(S)); return true; } catch { return false; } };
+const todas = () => FIJAS.concat(S.propias);
+// c = conteo en curso o terminado: { t, inst, id, op, meta, pl:{nombre,cats}, n:[], orden:[], pag }
+const total = c => c.pl.cats.reduce((a, k, i) => a + (k[4] ? 0 : c.n[i]), 0);
+const num = (v, d) => v.toFixed(d).replace(".", ",");
+const pct = (c, i, d) => { const t = total(c); return t ? num(c.n[i] * 100 / t, d) : "–"; };
+function relME(c) {
+  const f = s => c.pl.cats.reduce((a, k, i) => a + (k[3] === s ? c.n[i] : 0), 0);
+  if (!c.pl.cats.some(k => k[3] === "E")) return "";
+  return f("E") ? num(f("M") / f("E"), 2) + " : 1" : "sin serie eritroide";
+}
+const fecha = t => new Date(t).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" });
+
+// ---------- Sonido ----------
+let au;
+function despertar() {
+  if (!S.sonido) return;
+  try {
+    if (!au) { au = new (window.AudioContext || window.webkitAudioContext)(); if (navigator.audioSession) navigator.audioSession.type = "playback"; }
+    if (au.state !== "running") au.resume().catch(() => {});
+  } catch {}
+}
+function bip(f, ms, tras = 0) {
+  if (!S.sonido) return;
+  despertar();
+  if (!au) return;
+  const o = au.createOscillator(), g = au.createGain(), t = au.currentTime + tras / 1000;
+  o.type = "square"; o.frequency.value = f; g.gain.value = .06;
+  o.connect(g).connect(au.destination); o.start(t); o.stop(t + ms / 1000);
+}
+const error = () => bip(250, 120);
+document.addEventListener("click", despertar);
+
+// Pedir que la pantalla no se apague; si el teléfono no lo permite, se sigue igual
+let luz;
+async function pantallaEncendida(si) {
+  try {
+    if (si && document.visibilityState === "visible") luz = await navigator.wakeLock.request("screen");
+    else if (luz) { await luz.release(); luz = null; }
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (S.vista === "conteo") pantallaEncendida(true); });
+
+// ---------- Vistas ----------
+function ver(v) {
+  S.vista = v; guardar();
+  for (const x of VISTAS) $(x).hidden = x !== v;
+  ({ instalar() {}, datos: verDatos, inicio: verInicio, conteo: verConteo, resumen: verResumen })[v]();
+  pantallaEncendida(v === "conteo");
+  scrollTo(0, 0); $(v).focus({ preventScroll: true });
+}
+const opciones = (caja, lista, sel) => $(caja).innerHTML =
+  lista.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === sel}">${esc(t)}</button>`).join("");
+function verDatos() {
+  const listo = S.inst && S.ops.length > 0;
+  $("inst").value = S.inst; $("op1").value = ""; $("avisoDatos").hidden = true;
+  $("cajaOp1").hidden = S.ops.length > 0; $("cajaImp").hidden = listo; $("volver").hidden = !listo;
+}
+function verInicio() {
+  if (S.pl >= todas().length) S.pl = 0;
+  if (S.op >= S.ops.length) S.op = 0;
+  $("id").value = S.id; $("otra").value = S.otra; $("son").checked = S.sonido; $("aviso").hidden = true;
+  $("verInst").textContent = S.inst;
+  opciones("plantillas", todas().map((p, i) => [i, p.nombre]), S.pl);
+  opciones("metas", [...METAS.map(m => [m, m]), [0, "Otra"]], S.meta);
+  $("cajaOtra").hidden = S.meta !== 0;
+  $("operador").innerHTML = S.ops.map((o, i) => `<option value="${i}"${i === S.op ? " selected" : ""}>${esc(o)}</option>`).join("");
+  $("hist").innerHTML = S.hist.map((c, i) => `<button data-h="${i}"><b>${esc(c.id)}</b> · ${esc(c.pl.nombre)}<br>${total(c)} células · ${esc(fecha(c.t))}</button>`).join("")
+    || "<p>Aún no hay conteos terminados.</p>";
+}
+function verConteo() {
+  const c = S.c, t = total(c), pags = Math.ceil(c.pl.cats.length / POR), ult = c.orden[c.orden.length - 1];
+  $("cId").textContent = "Muestra " + c.id; $("cPl").textContent = c.pl.nombre;
+  $("tot").innerHTML = `${t} <small>de ${c.meta}</small>`;
+  $("barra").firstElementChild.style.width = Math.min(100, t * 100 / c.meta) + "%";
+  $("pag").hidden = pags < 2;
+  $("pag").style.gridTemplateColumns = `repeat(${pags},minmax(0,1fr))`;
+  opciones("pag", Array.from({ length: pags }, (_, i) => [i, "Página " + (i + 1)]), c.pag);
+  $("grilla").innerHTML = [...ORDEN].map(k => {
+    const i = c.pag * POR + TECLAS.indexOf(k), q = c.pl.cats[i];
+    if (!q) return `<button disabled class="otro" style="opacity:.35"><span class="k">${k}</span></button>`;
+    return `<button data-k="${k}" class="${q[2]}${i === ult ? " ult" : ""}"><span class="k">${k}</span><b>${c.n[i]}</b><span class="n">${esc(q[1])}</span><span class="p">${q[4] ? "aparte" : t ? pct(c, i, 0) + " %" : "–"}</span></button>`;
+  }).join("") + `<button data-k="-" style="border:1px solid var(--line)"><span class="k">−</span><span class="n">Deshacer</span></button>`;
+}
+function informe(c) {
+  const t = total(c), l = (k, i) => `${k[0]}: ${c.n[i]}`;
+  let s = `Recuento celular\n${c.inst ? `Institución: ${c.inst}\n` : ""}Fecha: ${fecha(c.t)}\nPlantilla: ${c.pl.nombre}\nMuestra: ${c.id}\nOperador: ${c.op}\nMeta: ${c.meta} | Contadas: ${t}${t < c.meta ? " (terminado antes de la meta)" : ""}\n\n`;
+  s += c.pl.cats.map((k, i) => k[4] ? "" : `${l(k, i)} (${pct(c, i, 1)} %)\n`).join("");
+  if (c.pl.cats.some(k => k[4])) s += "\nContados aparte (no suman al total):\n" +
+    c.pl.cats.map((k, i) => k[4] ? `${l(k, i)} (${pct(c, i, 1)} por cada 100 células contadas)\n` : "").join("");
+  return relME(c) ? s + `\nRelación M:E = ${relME(c)}\n` : s;
+}
+function verResumen() {
+  const c = S.c, t = total(c);
+  $("rTit").textContent = "Muestra " + c.id;
+  $("rInst").textContent = c.inst || "";
+  $("rSub").textContent = `${c.pl.nombre} · ${c.op} · ${t} de ${c.meta} células${t < c.meta ? ", antes de la meta" : ""}`;
+  $("rMe").textContent = relME(c) ? "Relación M:E = " + relME(c) : "";
+  $("rTab").innerHTML = c.pl.cats.map((k, i) => `<tr><td>${esc(k[0])}${k[4] ? " *" : ""}</td><td>${c.n[i]}</td><td>${pct(c, i, 1)}</td></tr>`).join("");
+  $("rNota").textContent = c.pl.cats.some(k => k[4]) ? "* Contados aparte: por cada 100 células, no suman al total." : "";
+  $("texto").textContent = informe(c);
+  $("copiado").textContent = "Después pégalo en un correo, WhatsApp o Telegram.";
+}
+
+// ---------- Acciones ----------
+function guardarDatos() {
+  const inst = $("inst").value.trim(), op = $("op1").value.trim();
+  const di = (t, campo) => { $("avisoDatos").textContent = t; $("avisoDatos").hidden = false; if (campo) $(campo).focus(); };
+  if (!inst) return di("Escribe la institución.", "inst");
+  if (!S.ops.length && !op) return di("Escribe el operador.", "op1");
+  S.inst = inst;
+  if (!S.ops.length) { S.ops = [op]; S.op = 0; }
+  if (!guardar()) return di("Este teléfono no dejó guardar los datos. Revisa que Safari no esté en modo privado.");
+  navigator.storage?.persist?.().catch(() => {});
+  ver("inicio");
+}
+function empezar() {
+  const meta = S.meta || +S.otra, falla = !S.id ? "Escribe el número de muestra." : !(meta >= 1) ? "Escribe la meta, entre 1 y 9999." : "";
+  if (falla) { $("aviso").textContent = falla; $("aviso").hidden = false; $("aviso").scrollIntoView({ block: "center" }); return error(); }
+  const pl = todas()[S.pl];
+  S.c = { t: Date.now(), inst: S.inst, id: S.id, op: S.ops[S.op], meta, pl, n: pl.cats.map(() => 0), orden: [], pag: 0 };
+  bip(1500, 15); ver("conteo");
+}
+let bloqueo = 0;   // al llegar a la meta se ignoran teclas un momento, para no contar de más
+function contar(k) {
+  const c = S.c, i = c.pag * POR + TECLAS.indexOf(k), q = c.pl.cats[i];
+  if (!q) return error();
+  c.n[i]++; c.orden.push(i);
+  bip(q[4] ? 1100 : 1800, 30);
+  if (!q[4] && total(c) >= c.meta) { for (const x of [0, 180, 360]) bip(2400, 120, x); return cerrar(); }
+  guardar(); verConteo();
+}
+function deshacer() {
+  const c = S.c;
+  if (!c.orden.length) return error();
+  const i = c.orden.pop(); c.n[i]--; c.pag = Math.floor(i / POR);
+  bip(600, 60); guardar(); verConteo();
+}
+function pagina(p) { S.c.pag = p % Math.ceil(S.c.pl.cats.length / POR); bip(1500, 15); guardar(); verConteo(); }
+function cerrar() {
+  bloqueo = Date.now() + 700;
+  S.c.t = Date.now();
+  S.hist = [S.c, ...S.hist.filter(h => h !== S.c)].slice(0, 30);
+  ver("resumen");
+}
+function seguir() {   // vuelve al conteo; si ya estaba en la meta, quita la última célula
+  S.hist = S.hist.filter(h => h !== S.c && h.t !== S.c.t);
+  while (total(S.c) >= S.c.meta && S.c.orden.length) S.c.n[S.c.orden.pop()]--;
+  ver("conteo");
+}
+function nueva() { S.id = ""; S.c = null; ver("inicio"); }
+let alSi;
+function preguntar(t, f) { alSi = f; $("dlgT").textContent = t; $("dlg").showModal(); }
+function responder(si) { $("dlg").close(); if (si) alSi(); }
+function terminar() { total(S.c) ? preguntar(`¿Terminar con ${total(S.c)} células?`, cerrar) : error(); }
+function descartar() { preguntar("¿Descartar este conteo?", () => { S.c = null; ver("inicio"); }); }
+
+// ---------- Respaldo ----------
+async function exportar() {
+  const { inst, ops, propias, hist } = S, d = new Date(), z = v => String(v).padStart(2, "0");
+  const nombre = `respaldo-contador-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
+  const f = new File([JSON.stringify({ app: LL, inst, ops, propias, hist })], nombre, { type: "application/json" });
+  const di = t => $("avisoResp").textContent = t;
+  if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); return di("Respaldo listo."); }
+    catch (e) { if (e.name === "AbortError") return di("No se exportó el respaldo."); }
+  }
+  const a = document.createElement("a"), u = URL.createObjectURL(f);
+  a.href = u; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  di("Respaldo descargado: " + nombre);
+}
+// Revisa el archivo entero antes de tocar nada; si algo no calza, lanza un error
+function leerRespaldo(txt) {
+  const d = JSON.parse(txt), exige = v => { if (!v) throw Error("respaldo no válido"); };
+  const s = (v, max) => { exige(typeof v === "string"); return v.slice(0, max); };
+  const lista = (v, f) => { exige(Array.isArray(v)); return v.map(f); };
+  const ent = v => { exige(Number.isInteger(v) && v >= 0); return v; };
+  const pl = p => { exige(p); const cats = lista(p.cats, k => {
+      exige(Array.isArray(k) && ["gran", "mono", "eri", "otro"].includes(k[2]));
+      return [s(k[0], 60), s(k[1], 20), k[2], k[3] === "M" || k[3] === "E" ? k[3] : "", !!k[4]]; });
+    exige(cats.length && cats.length <= 33); return { nombre: s(p.nombre, 30), cats }; };
+  exige(d && d.app === LL);
+  return { inst: s(d.inst, 80), ops: lista(d.ops, o => s(o, 40)).filter(Boolean), propias: lista(d.propias, pl),
+    hist: lista(d.hist, c => {
+      exige(c); const p = pl(c.pl), n = lista(c.n, ent), orden = lista(c.orden, ent);
+      exige(n.length === p.cats.length && orden.every(i => i < n.length) && c.meta >= 1 && c.t > 0);
+      return { t: ent(c.t), inst: s(c.inst || "", 80), id: s(c.id, 14), op: s(c.op, 40), meta: ent(c.meta), pl: p, n, orden, pag: 0 };
+    }).slice(0, 30) };
+}
+$("archivo").addEventListener("change", async e => {
+  const f = e.target.files[0], enDatos = S.vista === "datos";
+  if (!f) return;
+  const di = t => { const a = $(enDatos ? "avisoDatos" : "avisoResp"); a.textContent = t; a.hidden = false; };
+  let r;
+  try { r = leerRespaldo(await f.text()); } catch { return di("Ese archivo no es un respaldo del contador."); }
+  finally { e.target.value = ""; }
+  const poner = () => {
+    const antes = { ...S };
+    Object.assign(S, r, { op: 0, pl: 0 });
+    if (!guardar()) { Object.assign(S, antes); return di("Este teléfono no dejó guardar el respaldo."); }
+    ver(S.inst && S.ops.length ? "inicio" : "datos"); if (S.vista === "inicio") $("avisoResp").textContent = "Respaldo importado.";
+  };
+  enDatos ? poner() : preguntar("¿Reemplazar los datos y conteos de este teléfono por los del respaldo?", poner);
+});
+
+// ---------- Toques ----------
+const alTocar = (id, f) => $(id).addEventListener("click", f);
+alTocar("empezar", empezar); alTocar("terminar", terminar); alTocar("salir", descartar);
+alTocar("seguir", seguir); alTocar("nueva", nueva);
+alTocar("guardarDatos", guardarDatos); alTocar("editarDatos", () => ver("datos")); alTocar("volver", () => ver("inicio"));
+alTocar("sinInstalar", () => { S.sinInstalar = true; ver(S.inst && S.ops.length ? "inicio" : "datos"); });
+alTocar("exportar", exportar);
+for (const b of document.querySelectorAll("[data-importar]")) b.addEventListener("click", () => $("archivo").click());
+alTocar("dlgSi", () => responder(true)); alTocar("dlgNo", () => responder(false));
+alTocar("plantillas", e => { const b = e.target.closest("[data-v]"); if (b) { S.pl = +b.dataset.v; guardar(); verInicio(); } });
+alTocar("metas", e => { const b = e.target.closest("[data-v]"); if (b) { S.meta = +b.dataset.v; guardar(); verInicio(); if (!S.meta) $("otra").focus(); } });
+alTocar("pag", e => { const b = e.target.closest("[data-v]"); if (b) pagina(+b.dataset.v); });
+alTocar("hist", e => { const b = e.target.closest("[data-h]"); if (b) { S.c = S.hist[+b.dataset.h]; ver("resumen"); } });
+// Cuenta al apoyar el dedo, no al levantarlo; el clic queda para lectores de pantalla
+let toque = 0;
+const tocarCelda = e => { const b = e.target.closest("[data-k]"); if (b) b.dataset.k === "-" ? deshacer() : contar(b.dataset.k); };
+$("grilla").addEventListener("pointerdown", e => { if (e.button) return; toque = Date.now(); tocarCelda(e); });
+$("grilla").addEventListener("click", e => { if (Date.now() - toque > 1000) tocarCelda(e); });
+for (const id of ["id", "otra"])
+  $(id).addEventListener("input", e => { e.target.value = S[id] = e.target.value.replace(/\D/g, ""); $("aviso").hidden = true; guardar(); });
+$("operador").addEventListener("change", e => { S.op = +e.target.value; guardar(); });
+$("son").addEventListener("change", e => { S.sonido = e.target.checked; guardar(); bip(1800, 30); });
+alTocar("copiar", async () => {
+  try { await navigator.clipboard.writeText(informe(S.c)); $("copiado").textContent = "Informe copiado. Pégalo en un correo, WhatsApp o Telegram."; }
+  catch { $("copiado").textContent = "No se pudo copiar solo. Mantén el dedo sobre el texto de abajo y elige Copiar."; document.querySelector("#resumen details").open = true; }
+});
+alTocar("addOp", () => { const n = $("nuevoOp").value.trim(); if (!n) return error(); S.ops.push(n); S.op = S.ops.length - 1; $("nuevoOp").value = ""; guardar(); verInicio(); });
+alTocar("delOp", () => { if (S.ops.length < 2) return error(); preguntar(`¿Quitar a ${S.ops[S.op]}?`, () => { S.ops.splice(S.op, 1); S.op = 0; guardar(); verInicio(); }); });
+alTocar("addPl", () => {
+  const nombre = $("nomPl").value.trim(), di = t => $("avisoPl").textContent = t;
+  const cats = $("tipos").value.split(/[\n,]/).map(s => s.trim()).filter(s => s.replace("~", "").trim()).map(s => {
+    const ap = s[0] === "~", n = s.replace(/^~\s*/, "").slice(0, 60); return [n, n.slice(0, 12), ap ? "eri" : "mono", "", ap]; });
+  if (!nombre || !cats.some(c => !c[4])) return di("Escribe un nombre y al menos un tipo que sume al total.");
+  if (!cats.some(c => /^otr[oa]s?$/i.test(c[0]))) cats.push(["Otros", "Otros", "otro"]);
+  if (cats.length > 33) return di("El máximo es de 33 tipos.");
+  if (todas().some(p => p.nombre.toLowerCase() === nombre.toLowerCase())) return di("Ya hay una plantilla con ese nombre.");
+  S.propias.push({ nombre, cats }); S.pl = todas().length - 1;
+  $("nomPl").value = $("tipos").value = ""; guardar(); verInicio(); di("Plantilla guardada y elegida.");
+});
+alTocar("delPl", () => {
+  if (S.pl < FIJAS.length) return $("avisoPl").textContent = "Las plantillas estándar no se borran.";
+  preguntar(`¿Borrar ${todas()[S.pl].nombre}?`, () => { S.propias.splice(S.pl - FIJAS.length, 1); S.pl = 0; guardar(); verInicio(); });
+});
+
+// ---------- Teclado externo ----------
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key === "," || e.key === "Decimal" ? "." : e.key === "Backspace" ? "-" : e.key;
+  $("tecla").textContent = "Llegó la tecla: " + (e.key === " " ? "Espacio" : e.key);
+  if (S.vista === "instalar") return;
+  if (S.vista === "datos") {
+    if (k !== "Enter" || e.isComposing) return;
+    if (e.target.id === "inst" && !$("cajaOp1").hidden) { e.preventDefault(); $("op1").focus(); }
+    else if (e.target.id === "inst" || e.target.id === "op1") { e.preventDefault(); guardarDatos(); }
+    return;
+  }
+  const campo = e.target.closest?.("input:not([type=checkbox]),textarea,select");
+  if (campo) { if (k === "Enter" && (campo.id === "id" || campo.id === "otra")) { e.preventDefault(); campo.blur(); empezar(); } return; }
+  if (!/^([0-9.+*-]|Enter)$/.test(k)) return;
+  // Enter sobre un botón enfocado con Tab en el inicio o el resumen lo activa, como siempre
+  if (k === "Enter" && S.vista !== "conteo" && !$("dlg").open && e.target.closest?.("button,summary")) return;
+  e.preventDefault();
+  if (e.repeat || Date.now() < bloqueo) return;
+  if ($("dlg").open) { if (k === "Enter") responder(true); else if (k === "*") responder(false); return; }
+  if (S.vista === "inicio") {
+    if (/\d/.test(k) && S.id.length < 14) S.id += k; else if (k === "-") S.id = S.id.slice(0, -1); else if (k === "Enter") return empezar(); else return error();
+    $("id").value = S.id; $("aviso").hidden = true; guardar();
+  } else if (S.vista === "conteo") {
+    if (k === "+") S.c.pl.cats.length > POR ? pagina(S.c.pag + 1) : error();
+    else if (k === "-") deshacer(); else if (k === "Enter") terminar(); else if (k === "*") descartar(); else contar(k);
+  } else if (k === "Enter") nueva(); else if (k === "-") seguir(); else error();
+});
+
+// ---------- Arranque ----------
+const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const instalada = navigator.standalone || matchMedia("(display-mode:standalone)").matches;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (esIOS && !instalada && !S.sinInstalar) ver("instalar");
+else if (!S.inst || !S.ops.length) ver("datos");
+else ver(S.c && (S.vista === "conteo" || S.vista === "resumen") ? S.vista : "inicio");
+}
+</script>
+</body>
+</html>

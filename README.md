@@ -1,1 +1,38 @@
-# kontar
+# Contador de células
+
+Contador diferencial para sangre periférica y médula ósea. Se usa en el teléfono, tocando la pantalla o con un teclado numérico externo, y funciona sin internet.
+
+## Instalar en el iPhone
+
+1. Abre el enlace de la app en **Safari**.
+2. Toca **Compartir**. Si no lo ves, toca primero **···**
+3. Elige **Agregar a inicio**.
+4. Abre **Contador** desde su ícono y escribe tu institución y operador.
+
+En Android, abre el enlace en Chrome y elige **Instalar app** en el menú.
+
+## Teclas durante el conteo
+
+| Tecla | Qué hace |
+|---|---|
+| 0–9 y punto | Cuentan una célula |
+| + | Cambia de página |
+| − | Deshace la última |
+| Enter | Termina; Enter otra vez confirma |
+| * | Descarta, o responde "no" |
+
+## Dónde quedan los datos
+
+Todo queda en el teléfono de cada persona. Nada se envía a GitHub ni a otro servidor. Si se borra la app, se borran los datos: usa **Respaldo → Exportar** para guardar una copia.
+
+Identifica las muestras solo con su número, nunca con datos del paciente. No subas respaldos a este repositorio.
+
+## Publicar en GitHub Pages
+
+1. Sube todos estos archivos a la rama `main` del repositorio.
+2. En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**.
+3. En unos minutos queda en `https://rbenavente-dev.github.io/kontar/`.
+
+Al subir un cambio, cada teléfono lo descarga al abrir la app con internet y lo muestra la vez siguiente.
+
+La fuente Atkinson Hyperlegible se distribuye con su licencia, en `fuente/LICENCIA.txt`.

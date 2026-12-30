@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Contador de células",
+  "short_name": "Contador",
+  "description": "Recuento diferencial de sangre periférica y médula ósea",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#43217a",
+  "theme_color": "#43217a",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512-recortable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
