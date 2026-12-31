@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Contador de células</title>
-<meta name="description" content="Contador diferencial de células para sangre periférica y médula ósea.">
+<title>Kontar</title>
+<meta name="description" content="Kontar: contador diferencial de células para sangre periférica y médula ósea.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#43217a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Contador">
+<meta name="apple-mobile-web-app-title" content="Kontar">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
 <link rel="icon" type="image/png" href="iconos/icono-192.png">
@@ -49,12 +49,30 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{padding:12px 0;cu
 #tot{font-size:38px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#tot small{font-size:20px;font-weight:400}
 #barra{height:8px;background:#ffffff40;border-radius:4px;margin-top:6px;overflow:hidden}#barra i{display:block;height:100%;background:#ffb08f}
 #pag{margin-top:10px}
-#grilla{flex:1;min-height:300px;display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
-#grilla button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4px 2px;border:3px solid transparent;overflow:hidden;user-select:none;-webkit-user-select:none;line-height:1.15}
+#tot{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#modo{font-size:16px;line-height:1.2;font-weight:700;padding:5px 10px;border-radius:8px;background:#ffd2bd;color:#5c1c00;white-space:normal!important}
+#grilla{flex:1;min-height:380px;display:grid;gap:6px;margin:10px 0 0}
+#grilla[data-t="000"],#grilla[data-t=std]{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.86fr);grid-template-rows:minmax(48px,.6fr) repeat(4,minmax(0,1fr))}
+#grilla[data-t=no]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr)) 56px;gap:8px}
+#grilla button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;padding:2px 0;border:3px solid transparent;overflow:hidden;user-select:none;-webkit-user-select:none;line-height:1.15}
 #grilla button.ult{border-color:var(--go)}
+#grilla.restando .cel{border:3px dashed var(--go)}
 #grilla b{font-size:30px;font-variant-numeric:tabular-nums}
-#grilla .n{font-size:15px;white-space:nowrap}#grilla .p{font-size:14px;color:light-dark(#4b3a66,#d3c5e6)}
-#grilla .k{position:absolute;top:3px;left:7px;font-size:14px;font-weight:700;color:light-dark(#4b3a66,#d3c5e6)}
+#grilla .n{font-size:clamp(11px,3.4vw,15px)}#grilla .p{font-size:14px;color:light-dark(#4b3a66,#d3c5e6)}
+#grilla .k{position:absolute;top:2px;left:6px;font-size:14px;font-weight:700;color:light-dark(#4b3a66,#d3c5e6)}
+#grilla .ctl{border:1px solid var(--line)}#grilla .ctl .n{font-weight:700}
+#grilla .ctl[aria-pressed=true]{background:var(--go);color:light-dark(#fff,#1c0a02)}#grilla .ctl[aria-pressed=true] .k{color:inherit}
+#grilla .go{width:auto;border:0}#grilla .go .k{color:inherit}
+#grilla :disabled{opacity:.35;cursor:default}
+
+.tec{display:flex;gap:16px;align-items:center;width:100%;text-align:start;padding:14px;margin-bottom:12px}
+.tec[aria-pressed=true]{border:3px solid var(--go)}
+.dib{flex:none;grid-auto-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);width:112px;height:132px;display:grid;gap:3px;padding:6px;border-radius:8px;background:#2b2b30}
+.dib i{display:grid;place-items:center;border-radius:3px;background:#4a4a52;color:#fff;font:700 11px/1 system-ui,sans-serif}
+.dib i.x{background:#d14a16}
+.dib.tel{grid-template:none;place-items:center;font-size:44px;background:var(--head)}
+#probar{border:2px dashed var(--line);border-radius:10px;padding:14px}
+#probar:focus{outline:none;border-color:var(--go)}
 .gran{background:var(--gran)!important}.mono{background:var(--mono)!important}.eri{background:var(--eri)!important}.otro{background:var(--otro)!important}
 
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -64,19 +82,20 @@ td:nth-child(n+2),th:nth-child(n+2){text-align:end;padding-inline-start:12px}td:
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,Consolas,monospace;user-select:text;-webkit-user-select:text}
 .sep{margin-top:8px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(360px,calc(100vw - 32px));background:var(--field);color:var(--ink)}dialog::backdrop{background:#170f24b0}
+.sub{font-weight:700;margin:14px 0 6px}
 dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 
 <main id="instalar" tabindex="-1" hidden>
-  <h1>Instala el contador</h1>
+  <h1>Instala Kontar</h1>
   <p>Instálalo antes de escribir tus datos. Así quedan guardados en la app y funciona sin internet.</p>
   <ol>
     <li>Abre esta página en <b>Safari</b>.</li>
     <li>Toca <b>Compartir</b>, el cuadrado con una flecha hacia arriba. Si no lo ves, toca primero <b>···</b></li>
     <li>Elige <b>Agregar a inicio</b> (o “Agregar a pantalla de inicio”).</li>
-    <li>Cierra Safari y abre <b>Contador</b> desde su ícono.</li>
+    <li>Cierra Safari y abre <b>Kontar</b> desde su ícono.</li>
   </ol>
   <p style="margin-top:28px"><button id="sinInstalar">Usar sin instalar</button></p>
   <p class="nota">Sin instalar, el teléfono puede borrar tus datos si pasas varios días sin abrir la página.</p>
@@ -97,8 +116,15 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
   <button id="volver" hidden>Volver sin cambiar</button>
 </main>
 
+<main id="teclado" tabindex="-1" hidden>
+  <h1>¿Qué teclado usas?</h1>
+  <p style="margin-bottom:16px">Elige el que más se parece al tuyo. La pantalla de conteo tendrá la misma distribución.</p>
+  <div id="teclados"></div>
+  <button id="volverT" hidden>Volver sin cambiar</button>
+</main>
+
 <main id="inicio" tabindex="-1" hidden>
-  <h1>Contador de células</h1>
+  <h1>Kontar</h1>
   <label for="id">Número de muestra</label>
   <input id="id" inputmode="numeric" autocomplete="off" maxlength="14">
   <p class="nota">Usa solo el número, nunca datos del paciente.</p>
@@ -106,6 +132,10 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
 
   <h2>Plantilla</h2>
   <div class="op" id="plantillas"></div>
+  <div id="cajaMed" hidden>
+    <h2>Sitio de la muestra</h2><div class="op" data-grupo="sitio"></div>
+    <h2>Celularidad</h2><div class="op" data-grupo="celu"></div>
+  </div>
   <h2>Meta</h2>
   <div class="op m" id="metas"></div>
   <div id="cajaOtra" hidden><label for="otra">¿Cuántas células?</label><input id="otra" inputmode="numeric" maxlength="4" autocomplete="off"></div>
@@ -118,6 +148,11 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
     <p><button id="editarDatos">Cambiar institución</button></p>
     <label for="nuevoOp">Agregar operador</label><input id="nuevoOp" maxlength="40" autocomplete="off">
     <p class="fila"><button id="addOp">Agregar</button><button id="delOp">Quitar el elegido</button></p></details>
+  <details><summary>Teclado</summary>
+    <p>Elegido: <b id="verTec"></b></p>
+    <p><button id="editarTec">Cambiar teclado</button></p>
+    <div id="probar" tabindex="0"><b>Probar las teclas</b><br>Toca este recuadro y pulsa las teclas una por una.
+      <p class="me" id="tecla" role="status">Todavía no llega ninguna tecla</p></div></details>
   <details><summary>Conteos guardados en este teléfono</summary>
     <div id="hist"></div>
     <p class="nota">Se guardan los últimos 30. Es una copia de apoyo: copia y envía los informes importantes.</p></details>
@@ -131,17 +166,13 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
     <p class="nota">Pon ~ delante de un tipo para contarlo aparte, sin sumar al total. “Otros” se agrega solo.</p>
     <p class="fila"><button id="addPl">Guardar plantilla</button><button id="delPl">Borrar la elegida</button></p>
     <p id="avisoPl" role="status"></p></details>
-  <details><summary>Probar teclado externo</summary>
-    <p>Conecta el teclado, toca este texto y pulsa sus teclas una por una.</p>
-    <p class="me" id="tecla" role="status">Todavía no llega ninguna tecla</p></details>
   <p><label for="son" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="son" style="width:24px;min-height:24px"> Sonido al contar</label></p>
 </main>
 
 <main id="conteo" tabindex="-1" hidden>
-  <header><div><span id="cId"></span><span id="cPl"></span></div><div id="tot"></div><div id="barra"><i></i></div></header>
+  <header><div><span id="cId"></span><span id="cPl"></span></div><div id="tot"><span id="cTot"></span><span id="modo" role="status" hidden>Restar: elige la célula</span></div><div id="barra"><i></i></div></header>
   <div class="op" id="pag"></div>
   <div id="grilla"></div>
-  <div class="fila"><button id="salir">Descartar</button><button id="terminar" class="go" style="flex:2;min-height:48px">Terminar</button></div>
 </main>
 
 <main id="resumen" tabindex="-1" hidden>
@@ -151,6 +182,9 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
   <p id="copiado" role="status" class="nota"></p>
   <table><thead><tr><th>Célula</th><th>N.º</th><th>%</th></tr></thead><tbody id="rTab"></tbody></table>
   <p id="rNota" class="nota"></p>
+  <details id="rCorr" class="sep"><summary>Corregir sitio o celularidad</summary>
+    <p class="sub">Sitio de la muestra</p><div class="op" data-grupo="sitio"></div>
+    <p class="sub">Celularidad</p><div class="op" data-grupo="celu"></div></details>
   <div class="fila" style="margin-top:16px"><button id="seguir">Seguir contando</button><button id="nueva">Nueva muestra</button></div>
   <details class="sep"><summary>Ver texto del informe</summary><pre id="texto"></pre></details>
 </main>
@@ -171,7 +205,7 @@ const FIJAS = [
     ["Eosinófilos", "Eosinófilos", "gran"], ["Basófilos", "Basófilos", "gran"],
     ["Linfocitos reactivos", "Linf. react.", "mono"], ["Mielocitos y metamielocitos", "Mielo/Meta", "gran"],
     ["Blastos", "Blastos", "otro"], ["Otros", "Otros", "otro"], ["Eritroblastos", "Eritroblast.", "eri", "", true]] },
-  { nombre: "Médula ósea", cats: [
+  { nombre: "Médula ósea", medula: true, cats: [
     ["Blastos", "Blastos", "gran", "M"], ["Promielocitos", "Promieloc.", "gran", "M"], ["Mielocitos", "Mielocitos", "gran", "M"],
     ["Metamielocitos", "Metamieloc.", "gran", "M"], ["Neutrófilos baciliformes", "Baciliformes", "gran", "M"],
     ["Neutrófilos segmentados", "Segmentados", "gran", "M"], ["Eosinófilos", "Eosinófilos", "gran", "M"],
@@ -180,17 +214,36 @@ const FIJAS = [
     ["Eritroblastos basófilos", "Erit. basóf.", "eri", "E"], ["Eritroblastos policromatófilos", "Erit. polic.", "eri", "E"],
     ["Eritroblastos ortocromáticos", "Erit. ortoc.", "eri", "E"], ["Otros", "Otros", "otro"]] }
 ];
-const TECLAS = "1234567890.", ORDEN = "7894561230.", POR = 11, METAS = [100, 200, 500];
-const VISTAS = ["instalar", "datos", "inicio", "conteo", "resumen"];
+// Datos que se piden en médula; el segundo valor es cómo se nombra si falta
+const DATOS = { sitio: [["Esternón", "Cresta ilíaca"], "Elige el sitio de la muestra."],
+  celu: [["Normal", "Aumentada", "Disminuida", "No evaluable"], "Elige la celularidad."] };
+const TECLAS = "1234567890.", POR = 11, METAS = [100, 200, 500];
+// ---------- Teclados: cada palabra es una tecla; repetida, ocupa ese espacio ----------
+const TECLADOS = {
+  "000": { nombre: "Con 000 y Back Space", nota: "Cuadrado, con el Enter alto.",
+    areas: ["nu di as me", "k7 k8 k9 ma", "k4 k5 k6 bs", "k1 k2 k3 en", "k0 kz pu en"] },
+  std: { nombre: "Estándar", nota: "Con el 0 ancho y el + alto.",
+    areas: ["nu di as me", "k7 k8 k9 ma", "k4 k5 k6 ma", "k1 k2 k3 en", "k0 k0 pu en"] },
+  no: { nombre: "Sin teclado", nota: "Solo tocando la pantalla.",
+    areas: ["k7 k8 k9", "k4 k5 k6", "k1 k2 k3", "k0 pu bs", "as di en"] } };
+const NOM = { nu: "Num", di: "/", as: "*", me: "-", ma: "+", bs: "Backspace", en: "Enter", kz: "000", pu: "." };
+const SIGNO = { "-": "−", Backspace: "←", "*": "∗" };
+const teclasDe = t => [...new Set(TECLADOS[t].areas.join(" ").split(" "))].map(a => [a, NOM[a] || a[1]]);
+const areasDe = t => TECLADOS[t].areas.map(f => `'${f}'`).join(" ");
+const tec = () => TECLADOS[S.teclado] ? S.teclado : "no";
+// Qué hace cada tecla de control en el teclado elegido
+const accion = k => ({ "+": "Página", "*": "Descartar", Enter: "Terminar", Backspace: "Deshacer",
+  "-": tec() === "000" ? "Restar" : "Deshacer", "/": tec() === "000" ? "" : "Restar" })[k] || "";
+const VISTAS = ["instalar", "datos", "teclado", "inicio", "conteo", "resumen"];
 
 // ---------- Estado, guardado en este teléfono ----------
 const LL = "contador-celulas-v1";
 let S = { vista: "inicio", inst: "", id: "", pl: 0, meta: 100, otra: "", op: 0, sonido: true,
-          ops: [], propias: [], hist: [], c: null, sinInstalar: false };
+          ops: [], propias: [], hist: [], c: null, teclado: "", sitio: "", celu: "", sinInstalar: false };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(LL)) || {}); } catch {}
 const guardar = () => { try { localStorage.setItem(LL, JSON.stringify(S)); return true; } catch { return false; } };
 const todas = () => FIJAS.concat(S.propias);
-// c = conteo en curso o terminado: { t, inst, id, op, meta, pl:{nombre,cats}, n:[], orden:[], pag }
+// c = conteo en curso o terminado: { t, inst, id, sitio, celu, op, meta, pl:{nombre,cats}, n:[], orden:[], pag }
 const total = c => c.pl.cats.reduce((a, k, i) => a + (k[4] ? 0 : c.n[i]), 0);
 const num = (v, d) => v.toFixed(d).replace(".", ",");
 const pct = (c, i, d) => { const t = total(c); return t ? num(c.n[i] * 100 / t, d) : "–"; };
@@ -232,10 +285,14 @@ async function pantallaEncendida(si) {
 document.addEventListener("visibilitychange", () => { if (S.vista === "conteo") pantallaEncendida(true); });
 
 // ---------- Vistas ----------
+// Antes del inicio hay que tener institución, operador y teclado
+const pendiente = () => !S.inst || !S.ops.length ? "datos" : !S.teclado ? "teclado" : "inicio";
 function ver(v) {
+  if (v === "inicio") v = pendiente();
+  restando = false;
   S.vista = v; guardar();
   for (const x of VISTAS) $(x).hidden = x !== v;
-  ({ instalar() {}, datos: verDatos, inicio: verInicio, conteo: verConteo, resumen: verResumen })[v]();
+  ({ instalar() {}, datos: verDatos, teclado: verTeclado, inicio: verInicio, conteo: verConteo, resumen: verResumen })[v]();
   pantallaEncendida(v === "conteo");
   scrollTo(0, 0); $(v).focus({ preventScroll: true });
 }
@@ -246,11 +303,21 @@ function verDatos() {
   $("inst").value = S.inst; $("op1").value = ""; $("avisoDatos").hidden = true;
   $("cajaOp1").hidden = S.ops.length > 0; $("cajaImp").hidden = listo; $("volver").hidden = !listo;
 }
+const grupos = (caja, o) => { for (const g of document.querySelectorAll(`#${caja} [data-grupo]`))
+  g.innerHTML = DATOS[g.dataset.grupo][0].map(v => `<button data-g="${v}" aria-pressed="${v === o[g.dataset.grupo]}">${v}</button>`).join(""); };
+function verTeclado() {
+  $("volverT").hidden = !S.teclado;
+  $("teclados").innerHTML = Object.entries(TECLADOS).map(([t, d]) => `<button class="tec" data-t="${t}" aria-pressed="${t === S.teclado}">` +
+    (t === "no" ? `<span class="dib tel" aria-hidden="true">👆</span>` : `<span class="dib" aria-hidden="true" style="grid-template-areas:${areasDe(t)}">` +
+      teclasDe(t).map(([a, k]) => `<i style="grid-area:${a}"${(t === "000" ? /bs|kz/ : /ma|k0/).test(a) ? ' class="x"' : ""}>${SIGNO[k] || (k === "Enter" ? "↵" : k)}</i>`).join("") + "</span>") +
+    `<span><b>${d.nombre}</b><br><span class="nota">${d.nota}</span></span></button>`).join("");
+}
 function verInicio() {
   if (S.pl >= todas().length) S.pl = 0;
   if (S.op >= S.ops.length) S.op = 0;
   $("id").value = S.id; $("otra").value = S.otra; $("son").checked = S.sonido; $("aviso").hidden = true;
-  $("verInst").textContent = S.inst;
+  $("verInst").textContent = S.inst; $("verTec").textContent = TECLADOS[tec()].nombre;
+  $("cajaMed").hidden = !todas()[S.pl].medula; grupos("cajaMed", S);
   opciones("plantillas", todas().map((p, i) => [i, p.nombre]), S.pl);
   opciones("metas", [...METAS.map(m => [m, m]), [0, "Otra"]], S.meta);
   $("cajaOtra").hidden = S.meta !== 0;
@@ -261,20 +328,24 @@ function verInicio() {
 function verConteo() {
   const c = S.c, t = total(c), pags = Math.ceil(c.pl.cats.length / POR), ult = c.orden[c.orden.length - 1];
   $("cId").textContent = "Muestra " + c.id; $("cPl").textContent = c.pl.nombre;
-  $("tot").innerHTML = `${t} <small>de ${c.meta}</small>`;
+  $("cTot").innerHTML = `${t} <small>de ${c.meta}</small>`; $("modo").hidden = !restando;
   $("barra").firstElementChild.style.width = Math.min(100, t * 100 / c.meta) + "%";
   $("pag").hidden = pags < 2;
   $("pag").style.gridTemplateColumns = `repeat(${pags},minmax(0,1fr))`;
   opciones("pag", Array.from({ length: pags }, (_, i) => [i, "Página " + (i + 1)]), c.pag);
-  $("grilla").innerHTML = [...ORDEN].map(k => {
-    const i = c.pag * POR + TECLAS.indexOf(k), q = c.pl.cats[i];
-    if (!q) return `<button disabled class="otro" style="opacity:.35"><span class="k">${k}</span></button>`;
-    return `<button data-k="${k}" class="${q[2]}${i === ult ? " ult" : ""}"><span class="k">${k}</span><b>${c.n[i]}</b><span class="n">${esc(q[1])}</span><span class="p">${q[4] ? "aparte" : t ? pct(c, i, 0) + " %" : "–"}</span></button>`;
-  }).join("") + `<button data-k="-" style="border:1px solid var(--line)"><span class="k">−</span><span class="n">Deshacer</span></button>`;
+  const g = $("grilla");
+  g.dataset.t = tec(); g.style.gridTemplateAreas = areasDe(tec()); g.classList.toggle("restando", restando);
+  g.innerHTML = teclasDe(tec()).map(([a, k]) => {
+    const j = TECLAS.indexOf(k), q = k.length === 1 && j >= 0 ? c.pl.cats[c.pag * POR + j] : null, i = c.pag * POR + j, ac = accion(k);
+    const marca = tec() === "no" && ac ? "" : `<span class="k">${SIGNO[k] || k}</span>`, pos = `style="grid-area:${a}"`;
+    if (q) return `<button data-k="${k}" ${pos} class="cel ${q[2]}${i === ult ? " ult" : ""}">${marca}<b>${c.n[i]}</b><span class="n">${esc(q[1])}</span><span class="p">${q[4] ? "aparte" : t ? pct(c, i, 0) + " %" : "–"}</span></button>`;
+    if (!ac || (k === "+" && pags < 2)) return `<button disabled ${pos} class="otro">${marca}</button>`;
+    return `<button data-k="${k}" ${pos} class="${k === "Enter" ? "go" : "ctl"}"${ac === "Restar" ? ` aria-pressed="${restando}"` : ""}>${marca}<span class="n">${ac}</span></button>`;
+  }).join("");
 }
 function informe(c) {
   const t = total(c), l = (k, i) => `${k[0]}: ${c.n[i]}`;
-  let s = `Recuento celular\n${c.inst ? `Institución: ${c.inst}\n` : ""}Fecha: ${fecha(c.t)}\nPlantilla: ${c.pl.nombre}\nMuestra: ${c.id}\nOperador: ${c.op}\nMeta: ${c.meta} | Contadas: ${t}${t < c.meta ? " (terminado antes de la meta)" : ""}\n\n`;
+  let s = `Recuento celular\n${c.inst ? `Institución: ${c.inst}\n` : ""}Fecha: ${fecha(c.t)}\nPlantilla: ${c.pl.nombre}\nMuestra: ${c.id}\n${c.sitio ? `Sitio: ${c.sitio}\nCelularidad: ${c.celu}\n` : ""}Operador: ${c.op}\nMeta: ${c.meta} | Contadas: ${t}${t < c.meta ? " (terminado antes de la meta)" : ""}\n\n`;
   s += c.pl.cats.map((k, i) => k[4] ? "" : `${l(k, i)} (${pct(c, i, 1)} %)\n`).join("");
   if (c.pl.cats.some(k => k[4])) s += "\nContados aparte (no suman al total):\n" +
     c.pl.cats.map((k, i) => k[4] ? `${l(k, i)} (${pct(c, i, 1)} por cada 100 células contadas)\n` : "").join("");
@@ -284,7 +355,8 @@ function verResumen() {
   const c = S.c, t = total(c);
   $("rTit").textContent = "Muestra " + c.id;
   $("rInst").textContent = c.inst || "";
-  $("rSub").textContent = `${c.pl.nombre} · ${c.op} · ${t} de ${c.meta} células${t < c.meta ? ", antes de la meta" : ""}`;
+  $("rSub").textContent = `${c.pl.nombre} · ${c.op} · ${t} de ${c.meta} células${t < c.meta ? ", antes de la meta" : ""}${c.sitio ? ` · ${c.sitio} · Celularidad: ${c.celu.toLowerCase()}` : ""}`;
+  $("rCorr").hidden = !c.sitio; grupos("rCorr", c);
   $("rMe").textContent = relME(c) ? "Relación M:E = " + relME(c) : "";
   $("rTab").innerHTML = c.pl.cats.map((k, i) => `<tr><td>${esc(k[0])}${k[4] ? " *" : ""}</td><td>${c.n[i]}</td><td>${pct(c, i, 1)}</td></tr>`).join("");
   $("rNota").textContent = c.pl.cats.some(k => k[4]) ? "* Contados aparte: por cada 100 células, no suman al total." : "";
@@ -305,23 +377,41 @@ function guardarDatos() {
   ver("inicio");
 }
 function empezar() {
-  const meta = S.meta || +S.otra, falla = !S.id ? "Escribe el número de muestra." : !(meta >= 1) ? "Escribe la meta, entre 1 y 9999." : "";
-  if (falla) { $("aviso").textContent = falla; $("aviso").hidden = false; $("aviso").scrollIntoView({ block: "center" }); return error(); }
-  const pl = todas()[S.pl];
-  S.c = { t: Date.now(), inst: S.inst, id: S.id, op: S.ops[S.op], meta, pl, n: pl.cats.map(() => 0), orden: [], pag: 0 };
+  const meta = S.meta || +S.otra, pl = todas()[S.pl], falta = pl.medula && Object.keys(DATOS).find(d => !S[d]);
+  const falla = !S.id ? ["Escribe el número de muestra.", $("id")]
+    : falta ? [DATOS[falta][1], document.querySelector(`#cajaMed [data-grupo=${falta}]`)]
+    : !(meta >= 1) ? ["Escribe la meta, entre 1 y 9999.", $("otra")] : null;
+  if (falla) {
+    const a = $("aviso"); falla[1].after(a); a.textContent = falla[0]; a.hidden = false; a.scrollIntoView({ block: "center" });
+    return error();
+  }
+  S.c = { t: Date.now(), inst: S.inst, id: S.id, sitio: pl.medula ? S.sitio : "", celu: pl.medula ? S.celu : "",
+    op: S.ops[S.op], meta, pl, n: pl.cats.map(() => 0), orden: [], pag: 0 };
+  S.sitio = S.celu = "";   // la próxima muestra parte sin respuestas marcadas
   bip(1500, 15); ver("conteo");
 }
+let restando = false;   // tras pulsar Restar, la próxima célula elegida se descuenta
 let bloqueo = 0;   // al llegar a la meta se ignoran teclas un momento, para no contar de más
 function contar(k) {
   const c = S.c, i = c.pag * POR + TECLAS.indexOf(k), q = c.pl.cats[i];
   if (!q) return error();
+  if (restando) {
+    if (!c.n[i]) return error();
+    c.n[i]--; c.orden.splice(c.orden.lastIndexOf(i), 1);
+    restando = false; bip(600, 60); guardar(); return verConteo();
+  }
   c.n[i]++; c.orden.push(i);
   bip(q[4] ? 1100 : 1800, 30);
   if (!q[4] && total(c) >= c.meta) { for (const x of [0, 180, 360]) bip(2400, 120, x); return cerrar(); }
   guardar(); verConteo();
 }
+function restar() {
+  if (!restando && !S.c.orden.length) return error();
+  restando = !restando; bip(restando ? 900 : 1500, 40); verConteo();
+}
 function deshacer() {
   const c = S.c;
+  if (restando) return restar();
   if (!c.orden.length) return error();
   const i = c.orden.pop(); c.n[i]--; c.pag = Math.floor(i / POR);
   bip(600, 60); guardar(); verConteo();
@@ -339,16 +429,21 @@ function seguir() {   // vuelve al conteo; si ya estaba en la meta, quita la úl
   ver("conteo");
 }
 function nueva() { S.id = ""; S.c = null; ver("inicio"); }
+function pulsar(k) {   // una tecla del conteo, venga del teclado o de la pantalla
+  if (k === "+") return S.c.pl.cats.length > POR ? pagina(S.c.pag + 1) : error();
+  const f = { Restar: restar, Deshacer: deshacer, Terminar: terminar, Descartar: descartar }[accion(k)];
+  if (f) f(); else if (k.length === 1 && TECLAS.includes(k)) contar(k);
+}
 let alSi;
 function preguntar(t, f) { alSi = f; $("dlgT").textContent = t; $("dlg").showModal(); }
 function responder(si) { $("dlg").close(); if (si) alSi(); }
-function terminar() { total(S.c) ? preguntar(`¿Terminar con ${total(S.c)} células?`, cerrar) : error(); }
-function descartar() { preguntar("¿Descartar este conteo?", () => { S.c = null; ver("inicio"); }); }
+function terminar() { if (restando) restar(); total(S.c) ? preguntar(`¿Terminar con ${total(S.c)} células?`, cerrar) : error(); }
+function descartar() { if (restando) restar(); preguntar("¿Descartar este conteo?", () => { S.c = null; ver("inicio"); }); }
 
 // ---------- Respaldo ----------
 async function exportar() {
   const { inst, ops, propias, hist } = S, d = new Date(), z = v => String(v).padStart(2, "0");
-  const nombre = `respaldo-contador-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
+  const nombre = `respaldo-kontar-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
   const f = new File([JSON.stringify({ app: LL, inst, ops, propias, hist })], nombre, { type: "application/json" });
   const di = t => $("avisoResp").textContent = t;
   if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [f] })) {
@@ -374,7 +469,7 @@ function leerRespaldo(txt) {
     hist: lista(d.hist, c => {
       exige(c); const p = pl(c.pl), n = lista(c.n, ent), orden = lista(c.orden, ent);
       exige(n.length === p.cats.length && orden.every(i => i < n.length) && c.meta >= 1 && c.t > 0);
-      return { t: ent(c.t), inst: s(c.inst || "", 80), id: s(c.id, 14), op: s(c.op, 40), meta: ent(c.meta), pl: p, n, orden, pag: 0 };
+      return { t: ent(c.t), inst: s(c.inst || "", 80), id: s(c.id, 14), sitio: DATOS.sitio[0].includes(c.sitio) && DATOS.celu[0].includes(c.celu) ? c.sitio : "", celu: DATOS.celu[0].includes(c.celu) ? c.celu : "", op: s(c.op, 40), meta: ent(c.meta), pl: p, n, orden, pag: 0 };
     }).slice(0, 30) };
 }
 $("archivo").addEventListener("change", async e => {
@@ -382,23 +477,31 @@ $("archivo").addEventListener("change", async e => {
   if (!f) return;
   const di = t => { const a = $(enDatos ? "avisoDatos" : "avisoResp"); a.textContent = t; a.hidden = false; };
   let r;
-  try { r = leerRespaldo(await f.text()); } catch { return di("Ese archivo no es un respaldo del contador."); }
+  try { r = leerRespaldo(await f.text()); } catch { return di("Ese archivo no es un respaldo de Kontar."); }
   finally { e.target.value = ""; }
   const poner = () => {
     const antes = { ...S };
     Object.assign(S, r, { op: 0, pl: 0 });
     if (!guardar()) { Object.assign(S, antes); return di("Este teléfono no dejó guardar el respaldo."); }
-    ver(S.inst && S.ops.length ? "inicio" : "datos"); if (S.vista === "inicio") $("avisoResp").textContent = "Respaldo importado.";
+    ver("inicio"); if (S.vista === "inicio") $("avisoResp").textContent = "Respaldo importado.";
   };
   enDatos ? poner() : preguntar("¿Reemplazar los datos y conteos de este teléfono por los del respaldo?", poner);
 });
 
 // ---------- Toques ----------
 const alTocar = (id, f) => $(id).addEventListener("click", f);
-alTocar("empezar", empezar); alTocar("terminar", terminar); alTocar("salir", descartar);
+alTocar("empezar", empezar); 
 alTocar("seguir", seguir); alTocar("nueva", nueva);
 alTocar("guardarDatos", guardarDatos); alTocar("editarDatos", () => ver("datos")); alTocar("volver", () => ver("inicio"));
-alTocar("sinInstalar", () => { S.sinInstalar = true; ver(S.inst && S.ops.length ? "inicio" : "datos"); });
+alTocar("sinInstalar", () => { S.sinInstalar = true; ver("inicio"); });
+alTocar("teclados", e => { const b = e.target.closest("[data-t]"); if (b) { S.teclado = b.dataset.t; ver("inicio"); } });
+alTocar("editarTec", () => ver("teclado")); alTocar("volverT", () => ver("inicio"));
+alTocar("cajaMed", e => { const b = e.target.closest("[data-g]"); if (b) { S[b.parentNode.dataset.grupo] = b.dataset.g; guardar(); verInicio(); } });
+alTocar("rCorr", e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  for (const c of [S.c, ...S.hist.filter(h => h.t === S.c.t)]) c[b.parentNode.dataset.grupo] = b.dataset.g;
+  guardar(); verResumen();
+});
 alTocar("exportar", exportar);
 for (const b of document.querySelectorAll("[data-importar]")) b.addEventListener("click", () => $("archivo").click());
 alTocar("dlgSi", () => responder(true)); alTocar("dlgNo", () => responder(false));
@@ -407,10 +510,11 @@ alTocar("metas", e => { const b = e.target.closest("[data-v]"); if (b) { S.meta 
 alTocar("pag", e => { const b = e.target.closest("[data-v]"); if (b) pagina(+b.dataset.v); });
 alTocar("hist", e => { const b = e.target.closest("[data-h]"); if (b) { S.c = S.hist[+b.dataset.h]; ver("resumen"); } });
 // Cuenta al apoyar el dedo, no al levantarlo; el clic queda para lectores de pantalla
+// Terminar y Descartar esperan el clic: abren una pregunta y el dedo podría caer en su botón
 let toque = 0;
-const tocarCelda = e => { const b = e.target.closest("[data-k]"); if (b) b.dataset.k === "-" ? deshacer() : contar(b.dataset.k); };
-$("grilla").addEventListener("pointerdown", e => { if (e.button) return; toque = Date.now(); tocarCelda(e); });
-$("grilla").addEventListener("click", e => { if (Date.now() - toque > 1000) tocarCelda(e); });
+const celda = e => e.target.closest("[data-k]")?.dataset.k, espera = k => k === "Enter" || k === "*";
+$("grilla").addEventListener("pointerdown", e => { const k = celda(e); if (e.button || !k || espera(k)) return; toque = Date.now(); pulsar(k); });
+$("grilla").addEventListener("click", e => { const k = celda(e); if (k && (espera(k) || Date.now() - toque > 1000)) pulsar(k); });
 for (const id of ["id", "otra"])
   $(id).addEventListener("input", e => { e.target.value = S[id] = e.target.value.replace(/\D/g, ""); $("aviso").hidden = true; guardar(); });
 $("operador").addEventListener("change", e => { S.op = +e.target.value; guardar(); });
@@ -438,11 +542,36 @@ alTocar("delPl", () => {
 });
 
 // ---------- Teclado externo ----------
+// Con Num Lock apagado la tecla llega como flecha, Inicio, etc.: manda la posición física.
+// Si ni eso se distingue, en el conteo se traduce el nombre.
+const SIN_NUM = { Home: "7", ArrowUp: "8", PageUp: "9", ArrowLeft: "4", ArrowRight: "6", End: "1", ArrowDown: "2", PageDown: "3", Insert: "0", Delete: "." };
+function leerTecla(e) {
+  const m = /^Numpad(\d)$/.exec(e.code);
+  if (m) return m[1];
+  if (e.code === "NumpadDecimal" || e.key === "," || e.key === "Decimal") return ".";
+  return S.vista === "conteo" && S.teclado !== "no" && SIN_NUM[e.key] || e.key;
+}
+// La tecla 000 envía tres ceros casi juntos. Cada 0 espera un instante: si llegan tres, no cuentan.
+const RAFAGA = 70;   // ms entre ceros; un dedo repite más lento
+let ceros = 0, reloj;
+function soltarCeros() {
+  clearTimeout(reloj);
+  const n = ceros; ceros = 0;
+  if (n < 3) for (let i = 0; i < n && S.vista === "conteo"; i++) pulsar("0");
+}
+let previa = { k: "", t: 0, n: 0 };
+function mostrarTecla(e, k) {
+  const ms = Math.round(e.timeStamp - previa.t), junta = k === "0" && previa.k === "0" && ms <= RAFAGA;
+  previa = { k, t: e.timeStamp, n: junta ? previa.n + 1 : 1 };
+  $("tecla").textContent = previa.n >= 3 ? "Tecla 000 reconocida" : "Llegó la tecla: " + (k === " " ? "Espacio" : k) +
+    (k === "0" && ms < 1000 ? ` (${ms} ms después de la anterior)` : "");
+}
+
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key === "," || e.key === "Decimal" ? "." : e.key === "Backspace" ? "-" : e.key;
-  $("tecla").textContent = "Llegó la tecla: " + (e.key === " " ? "Espacio" : e.key);
-  if (S.vista === "instalar") return;
+  const k = leerTecla(e);
+  if (e.target.id === "probar") { if (k !== "Tab") { e.preventDefault(); mostrarTecla(e, k); } return; }
+  if (S.vista === "instalar" || S.vista === "teclado") return;
   if (S.vista === "datos") {
     if (k !== "Enter" || e.isComposing) return;
     if (e.target.id === "inst" && !$("cajaOp1").hidden) { e.preventDefault(); $("op1").focus(); }
@@ -451,19 +580,20 @@ document.addEventListener("keydown", e => {
   }
   const campo = e.target.closest?.("input:not([type=checkbox]),textarea,select");
   if (campo) { if (k === "Enter" && (campo.id === "id" || campo.id === "otra")) { e.preventDefault(); campo.blur(); empezar(); } return; }
-  if (!/^([0-9.+*-]|Enter)$/.test(k)) return;
+  if (!/^([0-9.+*/-]|Enter|Backspace)$/.test(k)) return;
   // Enter sobre un botón enfocado con Tab en el inicio o el resumen lo activa, como siempre
   if (k === "Enter" && S.vista !== "conteo" && !$("dlg").open && e.target.closest?.("button,summary")) return;
   e.preventDefault();
-  if (e.repeat || Date.now() < bloqueo) return;
+  if ((e.repeat && !ceros) || Date.now() < bloqueo) return;
   if ($("dlg").open) { if (k === "Enter") responder(true); else if (k === "*") responder(false); return; }
   if (S.vista === "inicio") {
-    if (/\d/.test(k) && S.id.length < 14) S.id += k; else if (k === "-") S.id = S.id.slice(0, -1); else if (k === "Enter") return empezar(); else return error();
+    if (/\d/.test(k) && S.id.length < 14) S.id += k; else if (k === "-" || k === "Backspace") S.id = S.id.slice(0, -1); else if (k === "Enter") return empezar(); else return error();
     $("id").value = S.id; $("aviso").hidden = true; guardar();
   } else if (S.vista === "conteo") {
-    if (k === "+") S.c.pl.cats.length > POR ? pagina(S.c.pag + 1) : error();
-    else if (k === "-") deshacer(); else if (k === "Enter") terminar(); else if (k === "*") descartar(); else contar(k);
-  } else if (k === "Enter") nueva(); else if (k === "-") seguir(); else error();
+    if (k === "0" && S.teclado === "000") { ceros++; clearTimeout(reloj); reloj = setTimeout(soltarCeros, RAFAGA); return; }
+    soltarCeros();
+    if (S.vista === "conteo" && !e.repeat) pulsar(k);
+  } else if (k === "Enter") nueva(); else if (k === "-" || k === "Backspace") seguir(); else error();
 });
 
 // ---------- Arranque ----------
@@ -471,7 +601,6 @@ const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(
 const instalada = navigator.standalone || matchMedia("(display-mode:standalone)").matches;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (esIOS && !instalada && !S.sinInstalar) ver("instalar");
-else if (!S.inst || !S.ops.length) ver("datos");
 else ver(S.c && (S.vista === "conteo" || S.vista === "resumen") ? S.vista : "inicio");
 }
 </script>

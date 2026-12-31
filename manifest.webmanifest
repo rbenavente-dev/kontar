@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Contador de células",
-  "short_name": "Contador",
+  "name": "Kontar",
+  "short_name": "Kontar",
   "description": "Recuento diferencial de sangre periférica y médula ósea",
   "lang": "es",
   "start_url": "./",
