@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyp
 main{max-width:620px;margin:0 auto;padding:0 16px 32px;outline:none}
 h1{margin:0 -16px 20px;padding:18px 16px;background:var(--head);color:#fff;font-size:26px;line-height:1.1}
 h2{font-size:18px;margin:28px 0 8px}
-p{margin:8px 0}.nota{color:var(--soft);font-size:15px}
+p{margin:8px 0}.nota{color:var(--soft);font-size:15px;font-weight:400}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--field);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
@@ -52,14 +52,17 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{padding:12px 0;cu
 #tot{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #modo{font-size:16px;line-height:1.2;font-weight:700;padding:5px 10px;border-radius:8px;background:#ffd2bd;color:#5c1c00;white-space:normal!important}
 #grilla{flex:1;min-height:380px;display:grid;gap:6px;margin:10px 0 0}
-#grilla[data-t="000"],#grilla[data-t=std]{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.86fr);grid-template-rows:minmax(48px,.6fr) repeat(4,minmax(0,1fr))}
+#grilla[data-t="000"],#grilla[data-t=std]{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.8fr);grid-template-rows:minmax(48px,.6fr) repeat(4,minmax(0,1fr))}
 #grilla[data-t=no]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr)) 56px;gap:8px}
 #grilla button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;padding:2px 0;border:3px solid transparent;overflow:hidden;user-select:none;-webkit-user-select:none;line-height:1.15}
 #grilla button.ult{border-color:var(--go)}
 #grilla.restando .cel{border:3px dashed var(--go)}
-#grilla b{font-size:30px;font-variant-numeric:tabular-nums}
-#grilla .n{font-size:clamp(11px,3.4vw,15px)}#grilla .p{font-size:14px;color:light-dark(#4b3a66,#d3c5e6)}
-#grilla .k{position:absolute;top:2px;left:6px;font-size:14px;font-weight:700;color:light-dark(#4b3a66,#d3c5e6)}
+#grilla b{font-size:clamp(14px,4.6vw,21px);line-height:1.08;max-width:100%;overflow-wrap:anywhere;hyphens:manual}
+#grilla[data-t=no] b{font-size:clamp(17px,5.4vw,25px)}
+#grilla .n{font-size:clamp(11px,3.4vw,15px)}@media (max-height:620px){#grilla .cel{padding-top:11px}#grilla .k{top:0}}
+@media (max-width:350px){#grilla b{font-size:13px}#grilla .p{font-size:12px!important}}
+#grilla .p{font-size:14px;margin-top:3px;font-variant-numeric:tabular-nums;color:light-dark(#4b3a66,#d3c5e6)}
+#grilla .k{position:absolute;top:2px;left:5px;font-size:12px;color:light-dark(#4b3a66,#d3c5e6)}
 #grilla .ctl{border:1px solid var(--line)}#grilla .ctl .n{font-weight:700}
 #grilla .ctl[aria-pressed=true]{background:var(--go);color:light-dark(#fff,#1c0a02)}#grilla .ctl[aria-pressed=true] .k{color:inherit}
 #grilla .go{width:auto;border:0}#grilla .go .k{color:inherit}
@@ -125,16 +128,15 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
 
 <main id="inicio" tabindex="-1" hidden>
   <h1>Kontar</h1>
-  <label for="id">Número de muestra</label>
+  <label for="id">ID</label>
   <input id="id" inputmode="numeric" autocomplete="off" maxlength="14">
-  <p class="nota">Usa solo el número, nunca datos del paciente.</p>
   <p id="aviso" class="aviso" role="alert" hidden></p>
 
   <h2>Plantilla</h2>
   <div class="op" id="plantillas"></div>
   <div id="cajaMed" hidden>
-    <h2>Sitio de la muestra</h2><div class="op" data-grupo="sitio"></div>
-    <h2>Celularidad</h2><div class="op" data-grupo="celu"></div>
+    <h2>Sitio de punción <span class="nota">(opcional)</span></h2><div class="op" data-grupo="sitio"></div>
+    <h2>Celularidad <span class="nota">(opcional)</span></h2><div class="op" data-grupo="celu"></div>
   </div>
   <h2>Meta</h2>
   <div class="op m" id="metas"></div>
@@ -182,8 +184,8 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
   <p id="copiado" role="status" class="nota"></p>
   <table><thead><tr><th>Célula</th><th>N.º</th><th>%</th></tr></thead><tbody id="rTab"></tbody></table>
   <p id="rNota" class="nota"></p>
-  <details id="rCorr" class="sep"><summary>Corregir sitio o celularidad</summary>
-    <p class="sub">Sitio de la muestra</p><div class="op" data-grupo="sitio"></div>
+  <details id="rCorr" class="sep"><summary>Agregar o corregir sitio y celularidad</summary>
+    <p class="sub">Sitio de punción</p><div class="op" data-grupo="sitio"></div>
     <p class="sub">Celularidad</p><div class="op" data-grupo="celu"></div></details>
   <div class="fila" style="margin-top:16px"><button id="seguir">Seguir contando</button><button id="nueva">Nueva muestra</button></div>
   <details class="sep"><summary>Ver texto del informe</summary><pre id="texto"></pre></details>
@@ -200,23 +202,23 @@ const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"
 // ---------- Plantillas: [nombre, nombre corto, grupo de color, serie M/E, aparte] ----------
 const FIJAS = [
   { nombre: "Sangre periférica", cats: [
-    ["Neutrófilos segmentados", "Segmentados", "gran"], ["Neutrófilos baciliformes", "Baciliformes", "gran"],
-    ["Linfocitos", "Linfocitos", "mono"], ["Monocitos", "Monocitos", "mono"],
-    ["Eosinófilos", "Eosinófilos", "gran"], ["Basófilos", "Basófilos", "gran"],
-    ["Linfocitos reactivos", "Linf. react.", "mono"], ["Mielocitos y metamielocitos", "Mielo/Meta", "gran"],
-    ["Blastos", "Blastos", "otro"], ["Otros", "Otros", "otro"], ["Eritroblastos", "Eritroblast.", "eri", "", true]] },
+    ["Neutrófilos segmentados", "Segmen\u00ADtados", "gran"], ["Neutrófilos baciliformes", "Bacili\u00ADformes", "gran"],
+    ["Linfocitos", "Linfo\u00ADcitos", "mono"], ["Monocitos", "Mono\u00ADcitos", "mono"],
+    ["Eosinófilos", "Eosinó\u00ADfilos", "gran"], ["Basófilos", "Basó\u00ADfilos", "gran"],
+    ["Linfocitos reactivos", "Linfoc. reactivos", "mono"], ["Mielocitos y metamielocitos", "Mielo / Meta", "gran"],
+    ["Blastos", "Blastos", "otro"], ["Otros", "Otros", "otro"], ["Eritroblastos", "Eritro\u00ADblastos", "eri", "", true]] },
   { nombre: "Médula ósea", medula: true, cats: [
-    ["Blastos", "Blastos", "gran", "M"], ["Promielocitos", "Promieloc.", "gran", "M"], ["Mielocitos", "Mielocitos", "gran", "M"],
-    ["Metamielocitos", "Metamieloc.", "gran", "M"], ["Neutrófilos baciliformes", "Baciliformes", "gran", "M"],
-    ["Neutrófilos segmentados", "Segmentados", "gran", "M"], ["Eosinófilos", "Eosinófilos", "gran", "M"],
-    ["Basófilos", "Basófilos", "gran", "M"], ["Monocitos", "Monocitos", "mono"], ["Linfocitos", "Linfocitos", "mono"],
-    ["Células plasmáticas", "Plasmáticas", "mono"], ["Proeritroblastos", "Proeritrob.", "eri", "E"],
-    ["Eritroblastos basófilos", "Erit. basóf.", "eri", "E"], ["Eritroblastos policromatófilos", "Erit. polic.", "eri", "E"],
-    ["Eritroblastos ortocromáticos", "Erit. ortoc.", "eri", "E"], ["Otros", "Otros", "otro"]] }
+    ["Blastos", "Blastos", "gran", "M"], ["Promielocitos", "Promielo\u00ADcitos", "gran", "M"], ["Mielocitos", "Mielo\u00ADcitos", "gran", "M"],
+    ["Metamielocitos", "Metamie\u00ADlocitos", "gran", "M"], ["Neutrófilos baciliformes", "Bacili\u00ADformes", "gran", "M"],
+    ["Neutrófilos segmentados", "Segmen\u00ADtados", "gran", "M"], ["Eosinófilos", "Eosinó\u00ADfilos", "gran", "M"],
+    ["Basófilos", "Basó\u00ADfilos", "gran", "M"], ["Monocitos", "Mono\u00ADcitos", "mono"], ["Linfocitos", "Linfo\u00ADcitos", "mono"],
+    ["Células plasmáticas", "Plasmá\u00ADticas", "mono"], ["Proeritroblastos", "Proeritro\u00ADblastos", "eri", "E"],
+    ["Eritroblastos basófilos", "Eritrob. basófilo", "eri", "E"], ["Eritroblastos policromatófilos", "Eritrob. policrom.", "eri", "E"],
+    ["Eritroblastos ortocromáticos", "Eritrob. ortocrom.", "eri", "E"], ["Otros", "Otros", "otro"]] }
 ];
-// Datos que se piden en médula; el segundo valor es cómo se nombra si falta
-const DATOS = { sitio: [["Esternón", "Cresta ilíaca"], "Elige el sitio de la muestra."],
-  celu: [["Normal", "Aumentada", "Disminuida", "No evaluable"], "Elige la celularidad."] };
+// Datos opcionales de médula; sin respuesta quedan en blanco en el informe
+const DATOS = { sitio: ["Esternón", "Cresta ilíaca"], celu: ["Normal", "Aumentada", "Disminuida", "No evaluable"] };
+const elegir = (o, b) => { const g = b.parentNode.dataset.grupo, v = b.dataset.g; return [g, o[g] === v ? "" : v]; };   // tocar de nuevo desmarca
 const TECLAS = "1234567890.", POR = 11, METAS = [100, 200, 500];
 // ---------- Teclados: cada palabra es una tecla; repetida, ocupa ese espacio ----------
 const TECLADOS = {
@@ -304,7 +306,7 @@ function verDatos() {
   $("cajaOp1").hidden = S.ops.length > 0; $("cajaImp").hidden = listo; $("volver").hidden = !listo;
 }
 const grupos = (caja, o) => { for (const g of document.querySelectorAll(`#${caja} [data-grupo]`))
-  g.innerHTML = DATOS[g.dataset.grupo][0].map(v => `<button data-g="${v}" aria-pressed="${v === o[g.dataset.grupo]}">${v}</button>`).join(""); };
+  g.innerHTML = DATOS[g.dataset.grupo].map(v => `<button data-g="${v}" aria-pressed="${v === o[g.dataset.grupo]}">${v}</button>`).join(""); };
 function verTeclado() {
   $("volverT").hidden = !S.teclado;
   $("teclados").innerHTML = Object.entries(TECLADOS).map(([t, d]) => `<button class="tec" data-t="${t}" aria-pressed="${t === S.teclado}">` +
@@ -327,7 +329,7 @@ function verInicio() {
 }
 function verConteo() {
   const c = S.c, t = total(c), pags = Math.ceil(c.pl.cats.length / POR), ult = c.orden[c.orden.length - 1];
-  $("cId").textContent = "Muestra " + c.id; $("cPl").textContent = c.pl.nombre;
+  $("cId").textContent = "ID " + c.id; $("cPl").textContent = c.pl.nombre;
   $("cTot").innerHTML = `${t} <small>de ${c.meta}</small>`; $("modo").hidden = !restando;
   $("barra").firstElementChild.style.width = Math.min(100, t * 100 / c.meta) + "%";
   $("pag").hidden = pags < 2;
@@ -338,14 +340,14 @@ function verConteo() {
   g.innerHTML = teclasDe(tec()).map(([a, k]) => {
     const j = TECLAS.indexOf(k), q = k.length === 1 && j >= 0 ? c.pl.cats[c.pag * POR + j] : null, i = c.pag * POR + j, ac = accion(k);
     const marca = tec() === "no" && ac ? "" : `<span class="k">${SIGNO[k] || k}</span>`, pos = `style="grid-area:${a}"`;
-    if (q) return `<button data-k="${k}" ${pos} class="cel ${q[2]}${i === ult ? " ult" : ""}">${marca}<b>${c.n[i]}</b><span class="n">${esc(q[1])}</span><span class="p">${q[4] ? "aparte" : t ? pct(c, i, 0) + " %" : "–"}</span></button>`;
+    if (q) return `<button data-k="${k}" ${pos} class="cel ${q[2]}${i === ult ? " ult" : ""}">${marca}<b>${esc(q[1])}</b><span class="p">${c.n[i]}${q[4] ? " · aparte" : c.n[i] ? ` · ${pct(c, i, 0)} %` : ""}</span></button>`;
     if (!ac || (k === "+" && pags < 2)) return `<button disabled ${pos} class="otro">${marca}</button>`;
     return `<button data-k="${k}" ${pos} class="${k === "Enter" ? "go" : "ctl"}"${ac === "Restar" ? ` aria-pressed="${restando}"` : ""}>${marca}<span class="n">${ac}</span></button>`;
   }).join("");
 }
 function informe(c) {
   const t = total(c), l = (k, i) => `${k[0]}: ${c.n[i]}`;
-  let s = `Recuento celular\n${c.inst ? `Institución: ${c.inst}\n` : ""}Fecha: ${fecha(c.t)}\nPlantilla: ${c.pl.nombre}\nMuestra: ${c.id}\n${c.sitio ? `Sitio: ${c.sitio}\nCelularidad: ${c.celu}\n` : ""}Operador: ${c.op}\nMeta: ${c.meta} | Contadas: ${t}${t < c.meta ? " (terminado antes de la meta)" : ""}\n\n`;
+  let s = `Recuento celular\n${c.inst ? `Institución: ${c.inst}\n` : ""}Fecha: ${fecha(c.t)}\nPlantilla: ${c.pl.nombre}\nID: ${c.id}\n${c.pl.medula ? `Sitio de punción: ${c.sitio || ""}\nCelularidad: ${c.celu || ""}\n` : ""}Operador: ${c.op}\nMeta: ${c.meta} | Contadas: ${t}${t < c.meta ? " (terminado antes de la meta)" : ""}\n\n`;
   s += c.pl.cats.map((k, i) => k[4] ? "" : `${l(k, i)} (${pct(c, i, 1)} %)\n`).join("");
   if (c.pl.cats.some(k => k[4])) s += "\nContados aparte (no suman al total):\n" +
     c.pl.cats.map((k, i) => k[4] ? `${l(k, i)} (${pct(c, i, 1)} por cada 100 células contadas)\n` : "").join("");
@@ -353,10 +355,10 @@ function informe(c) {
 }
 function verResumen() {
   const c = S.c, t = total(c);
-  $("rTit").textContent = "Muestra " + c.id;
+  $("rTit").textContent = "ID " + c.id;
   $("rInst").textContent = c.inst || "";
-  $("rSub").textContent = `${c.pl.nombre} · ${c.op} · ${t} de ${c.meta} células${t < c.meta ? ", antes de la meta" : ""}${c.sitio ? ` · ${c.sitio} · Celularidad: ${c.celu.toLowerCase()}` : ""}`;
-  $("rCorr").hidden = !c.sitio; grupos("rCorr", c);
+  $("rSub").textContent = `${c.pl.nombre} · ${c.op} · ${t} de ${c.meta} células${t < c.meta ? ", antes de la meta" : ""}${c.sitio ? " · " + c.sitio : ""}${c.celu ? " · Celularidad: " + c.celu.toLowerCase() : ""}`;
+  $("rCorr").hidden = !c.pl.medula; grupos("rCorr", c);
   $("rMe").textContent = relME(c) ? "Relación M:E = " + relME(c) : "";
   $("rTab").innerHTML = c.pl.cats.map((k, i) => `<tr><td>${esc(k[0])}${k[4] ? " *" : ""}</td><td>${c.n[i]}</td><td>${pct(c, i, 1)}</td></tr>`).join("");
   $("rNota").textContent = c.pl.cats.some(k => k[4]) ? "* Contados aparte: por cada 100 células, no suman al total." : "";
@@ -377,9 +379,8 @@ function guardarDatos() {
   ver("inicio");
 }
 function empezar() {
-  const meta = S.meta || +S.otra, pl = todas()[S.pl], falta = pl.medula && Object.keys(DATOS).find(d => !S[d]);
-  const falla = !S.id ? ["Escribe el número de muestra.", $("id")]
-    : falta ? [DATOS[falta][1], document.querySelector(`#cajaMed [data-grupo=${falta}]`)]
+  const meta = S.meta || +S.otra, pl = todas()[S.pl];
+  const falla = !S.id ? ["Escribe el ID.", $("id")]
     : !(meta >= 1) ? ["Escribe la meta, entre 1 y 9999.", $("otra")] : null;
   if (falla) {
     const a = $("aviso"); falla[1].after(a); a.textContent = falla[0]; a.hidden = false; a.scrollIntoView({ block: "center" });
@@ -463,13 +464,13 @@ function leerRespaldo(txt) {
   const pl = p => { exige(p); const cats = lista(p.cats, k => {
       exige(Array.isArray(k) && ["gran", "mono", "eri", "otro"].includes(k[2]));
       return [s(k[0], 60), s(k[1], 20), k[2], k[3] === "M" || k[3] === "E" ? k[3] : "", !!k[4]]; });
-    exige(cats.length && cats.length <= 33); return { nombre: s(p.nombre, 30), cats }; };
+    exige(cats.length && cats.length <= 33); return { nombre: s(p.nombre, 30), cats, ...(p.medula === true && { medula: true }) }; };
   exige(d && d.app === LL);
   return { inst: s(d.inst, 80), ops: lista(d.ops, o => s(o, 40)).filter(Boolean), propias: lista(d.propias, pl),
     hist: lista(d.hist, c => {
       exige(c); const p = pl(c.pl), n = lista(c.n, ent), orden = lista(c.orden, ent);
       exige(n.length === p.cats.length && orden.every(i => i < n.length) && c.meta >= 1 && c.t > 0);
-      return { t: ent(c.t), inst: s(c.inst || "", 80), id: s(c.id, 14), sitio: DATOS.sitio[0].includes(c.sitio) && DATOS.celu[0].includes(c.celu) ? c.sitio : "", celu: DATOS.celu[0].includes(c.celu) ? c.celu : "", op: s(c.op, 40), meta: ent(c.meta), pl: p, n, orden, pag: 0 };
+      return { t: ent(c.t), inst: s(c.inst || "", 80), id: s(c.id, 14), sitio: DATOS.sitio.includes(c.sitio) ? c.sitio : "", celu: DATOS.celu.includes(c.celu) ? c.celu : "", op: s(c.op, 40), meta: ent(c.meta), pl: p, n, orden, pag: 0 };
     }).slice(0, 30) };
 }
 $("archivo").addEventListener("change", async e => {
@@ -496,10 +497,11 @@ alTocar("guardarDatos", guardarDatos); alTocar("editarDatos", () => ver("datos")
 alTocar("sinInstalar", () => { S.sinInstalar = true; ver("inicio"); });
 alTocar("teclados", e => { const b = e.target.closest("[data-t]"); if (b) { S.teclado = b.dataset.t; ver("inicio"); } });
 alTocar("editarTec", () => ver("teclado")); alTocar("volverT", () => ver("inicio"));
-alTocar("cajaMed", e => { const b = e.target.closest("[data-g]"); if (b) { S[b.parentNode.dataset.grupo] = b.dataset.g; guardar(); verInicio(); } });
+alTocar("cajaMed", e => { const b = e.target.closest("[data-g]"); if (b) { const [g, v] = elegir(S, b); S[g] = v; guardar(); verInicio(); } });
 alTocar("rCorr", e => {
   const b = e.target.closest("[data-g]"); if (!b) return;
-  for (const c of [S.c, ...S.hist.filter(h => h.t === S.c.t)]) c[b.parentNode.dataset.grupo] = b.dataset.g;
+  const [g, v] = elegir(S.c, b);
+  for (const c of [S.c, ...S.hist.filter(h => h.t === S.c.t)]) c[g] = v;
   guardar(); verResumen();
 });
 alTocar("exportar", exportar);
@@ -528,7 +530,7 @@ alTocar("delOp", () => { if (S.ops.length < 2) return error(); preguntar(`¿Quit
 alTocar("addPl", () => {
   const nombre = $("nomPl").value.trim(), di = t => $("avisoPl").textContent = t;
   const cats = $("tipos").value.split(/[\n,]/).map(s => s.trim()).filter(s => s.replace("~", "").trim()).map(s => {
-    const ap = s[0] === "~", n = s.replace(/^~\s*/, "").slice(0, 60); return [n, n.slice(0, 12), ap ? "eri" : "mono", "", ap]; });
+    const ap = s[0] === "~", n = s.replace(/^~\s*/, "").slice(0, 60); return [n, n.slice(0, 20), ap ? "eri" : "mono", "", ap]; });
   if (!nombre || !cats.some(c => !c[4])) return di("Escribe un nombre y al menos un tipo que sume al total.");
   if (!cats.some(c => /^otr[oa]s?$/i.test(c[0]))) cats.push(["Otros", "Otros", "otro"]);
   if (cats.length > 33) return di("El máximo es de 33 tipos.");
