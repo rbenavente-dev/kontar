@@ -24,6 +24,12 @@ En Android, abre el enlace en Chrome y elige **Instalar app** en el menú.
 | * | Descarta, o responde "no" | Igual |
 | 000 | No hace nada | – |
 
+El parlante activa o silencia los tonos. Suena un tono largo cada 100 células y tres al llegar a la meta.
+
+## Escribir texto con el teclado numérico conectado
+
+El iPhone esconde su teclado cuando hay uno externo. Junto a cada campo de texto, **Abc** abre un teclado de letras y el micrófono permite dictar. El dictado depende de la versión de iOS y puede necesitar internet.
+
 ## Dónde quedan los datos
 
 Todo queda en el teléfono de cada persona. Nada se envía a GitHub ni a otro servidor. Si se borra la app, se borran los datos: usa **Respaldo → Exportar** para guardar una copia.

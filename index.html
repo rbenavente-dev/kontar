@@ -84,6 +84,19 @@ td:nth-child(n+2),th:nth-child(n+2){text-align:end;padding-inline-start:12px}td:
 .me{font-size:22px;font-weight:700}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,Consolas,monospace;user-select:text;-webkit-user-select:text}
 .sep{margin-top:8px}
+.par{flex:none;width:48px;min-height:48px;padding:0;display:grid;place-items:center;border:1px solid #ffffff66;background:transparent;color:#fff}
+.par svg,.mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.par[aria-pressed=false]{background:#fff;color:#43217a}.par .si,.par[aria-pressed=false] .ondas{display:none}.par[aria-pressed=false] .si{display:inline}
+.tit{display:flex;align-items:center;justify-content:space-between;padding-block:11px}
+#sinAudio{margin-top:10px;border:2px solid var(--go);font-weight:700}
+.campo{display:flex;gap:8px;align-items:flex-start}.campo>:first-child{flex:1}
+.campo button{flex:none;width:54px;padding:0;font-weight:700;display:grid;place-items:center}
+.campo button[aria-pressed=true]{background:var(--head);color:#fff}
+#tablero{position:fixed;inset:auto 0 0;z-index:5;background:var(--otro);border-top:1px solid var(--line);padding:8px 6px 10px}
+#tablero div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;max-width:620px;margin:0 auto 6px}
+#tablero button{min-height:44px;padding:0;font-size:20px;border-radius:7px;user-select:none;-webkit-user-select:none}
+#tablero .f{font-size:16px;font-weight:700}#tablero button[aria-pressed=true]{background:var(--head);color:#fff}
+body.conTablero main{padding-bottom:340px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(360px,calc(100vw - 32px));background:var(--field);color:var(--ink)}dialog::backdrop{background:#170f24b0}
 .sub{font-weight:700;margin:14px 0 6px}
 dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
@@ -127,7 +140,7 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
 </main>
 
 <main id="inicio" tabindex="-1" hidden>
-  <h1>Kontar</h1>
+  <h1 class="tit">Kontar <button class="par" aria-label="Sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="si" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></h1>
   <label for="id">ID</label>
   <input id="id" inputmode="numeric" autocomplete="off" maxlength="14">
   <p id="aviso" class="aviso" role="alert" hidden></p>
@@ -168,11 +181,11 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
     <p class="nota">Pon ~ delante de un tipo para contarlo aparte, sin sumar al total. “Otros” se agrega solo.</p>
     <p class="fila"><button id="addPl">Guardar plantilla</button><button id="delPl">Borrar la elegida</button></p>
     <p id="avisoPl" role="status"></p></details>
-  <p><label for="son" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="son" style="width:24px;min-height:24px"> Sonido al contar</label></p>
 </main>
 
 <main id="conteo" tabindex="-1" hidden>
-  <header><div><span id="cId"></span><span id="cPl"></span></div><div id="tot"><span id="cTot"></span><span id="modo" role="status" hidden>Restar: elige la célula</span></div><div id="barra"><i></i></div></header>
+  <header><div><span id="cId"></span><span id="cPl"></span></div><div id="tot"><span id="cTot"></span><span id="modo" role="status" hidden></span><button class="par" aria-label="Sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="si" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div><div id="barra"><i></i></div></header>
+  <button id="sinAudio" hidden>Sin sonido. Toca aquí para activarlo.</button>
   <div class="op" id="pag"></div>
   <div id="grilla"></div>
 </main>
@@ -192,6 +205,7 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
 </main>
 
 <input type="file" id="archivo" accept=".json,application/json" hidden>
+<div id="tablero" role="group" aria-label="Teclado de letras" hidden></div>
 <dialog id="dlg"><p id="dlgT"></p><div class="fila"><button id="dlgNo">No</button><button id="dlgSi" class="go" style="min-height:48px">Sí</button></div></dialog>
 
 <script>
@@ -257,24 +271,72 @@ function relME(c) {
 const fecha = t => new Date(t).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" });
 
 // ---------- Sonido ----------
-let au;
-function despertar() {
-  if (!S.sonido) return;
+// En iPhone, encender el audio paraliza el teclado externo un momento. Por eso se enciende al empezar
+// (o al tocar la pantalla), queda encendido durante todo el conteo y una tecla nunca lo enciende.
+let au, tonos = {}, audio = "no", ultimo = 0, quieto = 0, desde = 0, vigila, apaga;   // audio: no, prep, ok, roto
+const tipoAudio = t => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} };
+function estadoAudio(e) { audio = e; if (S.vista === "conteo") pintarAudio(); }
+function cerrarAudio() {
+  clearInterval(vigila); clearTimeout(apaga);
+  if (au) { au.close().catch(() => {}); au = null; tipoAudio("auto"); }
+  tonos = {}; audio = "no";
+}
+function encender() {   // solo desde un toque o una tecla fuera del conteo
+  clearTimeout(apaga);
+  if (!S.sonido || (audio === "ok" && au.state === "running")) return;
+  cerrarAudio();
   try {
-    if (!au) { au = new (window.AudioContext || window.webkitAudioContext)(); if (navigator.audioSession) navigator.audioSession.type = "playback"; }
-    if (au.state !== "running") au.resume().catch(() => {});
-  } catch {}
+    tipoAudio("playback");
+    au = new (window.AudioContext || window.webkitAudioContext)();
+    // Señal inaudible y continua, para que el teléfono no apague el audio entre tono y tono
+    const c = au.createConstantSource(), g = au.createGain();
+    g.gain.value = .0001; c.connect(g).connect(au.destination); c.start();
+    au.resume().catch(() => {});
+    revisarAudio();
+    vigila = setInterval(vigilar, 250);
+  } catch { estadoAudio("roto"); }
 }
-function bip(f, ms, tras = 0) {
-  if (!S.sonido) return;
-  despertar();
-  if (!au) return;
-  const o = au.createOscillator(), g = au.createGain(), t = au.currentTime + tras / 1000;
-  o.type = "square"; o.frequency.value = f; g.gain.value = .06;
-  o.connect(g).connect(au.destination); o.start(t); o.stop(t + ms / 1000);
+function revisarAudio() { ultimo = au.currentTime; quieto = 0; desde = Date.now(); estadoAudio("prep"); }
+function vigilar() {   // el audio anda si su reloj avanza; iOS puede decir que anda y estar detenido
+  if (document.hidden) return;
+  const anda = au.state === "running" && au.currentTime > ultimo;
+  ultimo = au.currentTime;
+  if (anda) { quieto = 0; if (audio !== "ok" && Date.now() - desde > 800) estadoAudio("ok"); }
+  else if (++quieto >= 8 && audio !== "roto") estadoAudio("roto");
 }
-const error = () => bip(250, 120);
-document.addEventListener("click", despertar);
+// Tonos preparados una sola vez: [frecuencia, ms] seguidos de silencio
+const TONOS = { cuenta: [[1800, 30]], aparte: [[1100, 30]], cien: [[1800, 500]], meta: [[2400, 120], [0, 60], [2400, 120], [0, 60], [2400, 120]],
+  menos: [[600, 60]], restar: [[900, 40]], boton: [[1500, 15]], error: [[250, 120]] };
+function bip(t, yaViene) {
+  if (!S.sonido || !au || (au.state !== "running" && !yaViene)) return;
+  if (!tonos[t]) {
+    const hz = au.sampleRate, b = tonos[t] = au.createBuffer(1, Math.ceil(hz * TONOS[t].reduce((a, x) => a + x[1], 0) / 1000), hz), d = b.getChannelData(0);
+    let i = 0;
+    for (const [f, ms] of TONOS[t]) for (let n = Math.floor(hz * ms / 1000), j = 0; j < n && i < d.length; j++, i++) d[i] = f ? (j * f / hz % 1 < .5 ? .06 : -.06) : 0;
+  }
+  const o = au.createBufferSource(); o.buffer = tonos[t]; o.connect(au.destination); o.start();
+}
+const error = () => bip("error");
+function pintarAudio() {
+  const aviso = restando ? "Restar: elige la célula" : S.sonido && audio === "prep" ? "Preparando sonido…" : "";
+  $("modo").textContent = aviso; $("modo").hidden = !aviso;
+  $("sinAudio").hidden = !S.sonido || (audio !== "roto" && audio !== "no");
+}
+function pintarParlantes() {
+  for (const b of document.querySelectorAll(".par")) { b.setAttribute("aria-pressed", S.sonido); b.title = S.sonido ? "Silenciar" : "Activar sonido"; }
+}
+for (const b of document.querySelectorAll(".par")) b.addEventListener("click", () => {
+  S.sonido = !S.sonido; guardar(); pintarParlantes();
+  if (S.sonido) { encender(); bip("cuenta", true); if (S.vista !== "conteo") apagarLuego(); } else cerrarAudio();
+  if (S.vista === "conteo") pintarAudio();
+});
+const apagarLuego = () => { clearTimeout(apaga); apaga = setTimeout(cerrarAudio, 1500); };
+document.addEventListener("click", () => { if (S.vista === "conteo" && (audio === "roto" || audio === "no")) encender(); });
+// Al volver de otra app se recupera el audio de inmediato, sin esperar a una tecla
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || S.vista !== "conteo" || !S.sonido || !au) return;
+  au.resume().catch(() => {}); revisarAudio();
+});
 
 // Pedir que la pantalla no se apague; si el teléfono no lo permite, se sigue igual
 let luz;
@@ -295,7 +357,8 @@ function ver(v) {
   S.vista = v; guardar();
   for (const x of VISTAS) $(x).hidden = x !== v;
   ({ instalar() {}, datos: verDatos, teclado: verTeclado, inicio: verInicio, conteo: verConteo, resumen: verResumen })[v]();
-  pantallaEncendida(v === "conteo");
+  pantallaEncendida(v === "conteo"); pintarParlantes(); cerrarTablero(); pararDictado();
+  if (v !== "conteo" && au) apagarLuego();
   scrollTo(0, 0); $(v).focus({ preventScroll: true });
 }
 const opciones = (caja, lista, sel) => $(caja).innerHTML =
@@ -317,7 +380,7 @@ function verTeclado() {
 function verInicio() {
   if (S.pl >= todas().length) S.pl = 0;
   if (S.op >= S.ops.length) S.op = 0;
-  $("id").value = S.id; $("otra").value = S.otra; $("son").checked = S.sonido; $("aviso").hidden = true;
+  $("id").value = S.id; $("otra").value = S.otra; $("aviso").hidden = true;
   $("verInst").textContent = S.inst; $("verTec").textContent = TECLADOS[tec()].nombre;
   $("cajaMed").hidden = !todas()[S.pl].medula; grupos("cajaMed", S);
   opciones("plantillas", todas().map((p, i) => [i, p.nombre]), S.pl);
@@ -330,7 +393,7 @@ function verInicio() {
 function verConteo() {
   const c = S.c, t = total(c), pags = Math.ceil(c.pl.cats.length / POR), ult = c.orden[c.orden.length - 1];
   $("cId").textContent = "ID " + c.id; $("cPl").textContent = c.pl.nombre;
-  $("cTot").innerHTML = `${t} <small>de ${c.meta}</small>`; $("modo").hidden = !restando;
+  $("cTot").innerHTML = `${t} <small>de ${c.meta}</small>`; pintarAudio();
   $("barra").firstElementChild.style.width = Math.min(100, t * 100 / c.meta) + "%";
   $("pag").hidden = pags < 2;
   $("pag").style.gridTemplateColumns = `repeat(${pags},minmax(0,1fr))`;
@@ -389,7 +452,7 @@ function empezar() {
   S.c = { t: Date.now(), inst: S.inst, id: S.id, sitio: pl.medula ? S.sitio : "", celu: pl.medula ? S.celu : "",
     op: S.ops[S.op], meta, pl, n: pl.cats.map(() => 0), orden: [], pag: 0 };
   S.sitio = S.celu = "";   // la próxima muestra parte sin respuestas marcadas
-  bip(1500, 15); ver("conteo");
+  encender(); bip("boton", true); ver("conteo");
 }
 let restando = false;   // tras pulsar Restar, la próxima célula elegida se descuenta
 let bloqueo = 0;   // al llegar a la meta se ignoran teclas un momento, para no contar de más
@@ -399,25 +462,26 @@ function contar(k) {
   if (restando) {
     if (!c.n[i]) return error();
     c.n[i]--; c.orden.splice(c.orden.lastIndexOf(i), 1);
-    restando = false; bip(600, 60); guardar(); return verConteo();
+    restando = false; bip("menos"); guardar(); return verConteo();
   }
   c.n[i]++; c.orden.push(i);
-  bip(q[4] ? 1100 : 1800, 30);
-  if (!q[4] && total(c) >= c.meta) { for (const x of [0, 180, 360]) bip(2400, 120, x); return cerrar(); }
+  const t = q[4] ? 0 : total(c);
+  bip(q[4] ? "aparte" : t >= c.meta ? "meta" : t % 100 ? "cuenta" : "cien");
+  if (t >= c.meta) return cerrar();
   guardar(); verConteo();
 }
 function restar() {
   if (!restando && !S.c.orden.length) return error();
-  restando = !restando; bip(restando ? 900 : 1500, 40); verConteo();
+  restando = !restando; bip(restando ? "restar" : "boton"); verConteo();
 }
 function deshacer() {
   const c = S.c;
   if (restando) return restar();
   if (!c.orden.length) return error();
   const i = c.orden.pop(); c.n[i]--; c.pag = Math.floor(i / POR);
-  bip(600, 60); guardar(); verConteo();
+  bip("menos"); guardar(); verConteo();
 }
-function pagina(p) { S.c.pag = p % Math.ceil(S.c.pl.cats.length / POR); bip(1500, 15); guardar(); verConteo(); }
+function pagina(p) { S.c.pag = p % Math.ceil(S.c.pl.cats.length / POR); bip("boton"); guardar(); verConteo(); }
 function cerrar() {
   bloqueo = Date.now() + 700;
   S.c.t = Date.now();
@@ -427,7 +491,7 @@ function cerrar() {
 function seguir() {   // vuelve al conteo; si ya estaba en la meta, quita la última célula
   S.hist = S.hist.filter(h => h !== S.c && h.t !== S.c.t);
   while (total(S.c) >= S.c.meta && S.c.orden.length) S.c.n[S.c.orden.pop()]--;
-  ver("conteo");
+  encender(); ver("conteo");
 }
 function nueva() { S.id = ""; S.c = null; ver("inicio"); }
 function pulsar(k) {   // una tecla del conteo, venga del teclado o de la pantalla
@@ -520,7 +584,6 @@ $("grilla").addEventListener("click", e => { const k = celda(e); if (k && (esper
 for (const id of ["id", "otra"])
   $(id).addEventListener("input", e => { e.target.value = S[id] = e.target.value.replace(/\D/g, ""); $("aviso").hidden = true; guardar(); });
 $("operador").addEventListener("change", e => { S.op = +e.target.value; guardar(); });
-$("son").addEventListener("change", e => { S.sonido = e.target.checked; guardar(); bip(1800, 30); });
 alTocar("copiar", async () => {
   try { await navigator.clipboard.writeText(informe(S.c)); $("copiado").textContent = "Informe copiado. Pégalo en un correo, WhatsApp o Telegram."; }
   catch { $("copiado").textContent = "No se pudo copiar solo. Mantén el dedo sobre el texto de abajo y elige Copiar."; document.querySelector("#resumen details").open = true; }
@@ -543,6 +606,103 @@ alTocar("delPl", () => {
   preguntar(`¿Borrar ${todas()[S.pl].nombre}?`, () => { S.propias.splice(S.pl - FIJAS.length, 1); S.pl = 0; guardar(); verInicio(); });
 });
 
+// ---------- Teclado de letras ----------
+// Con un teclado externo conectado, el iPhone esconde el suyo y una página no puede pedírselo
+const CAMPOS = ["inst", "op1", "nuevoOp", "nomPl", "tipos"], NOMBRES = ["inst", "op1", "nuevoOp"];
+const FILAS = ["1234567890", "qwertyuiop", "asdfghjklñ", "⇧zxcvbnm,⌫", "áéíóúü-.~/"];
+let destino = null, mayus = false, borra;
+const iniciaPalabra = () => { const a = destino.value.slice(0, destino.selectionStart); return (NOMBRES.includes(destino.id) ? /(^|\s)$/ : /(^|\n)~?$/).test(a); };
+function pintarTablero() {
+  const b = (k, t, x = "") => `<button data-l="${k}" ${x}>${t}</button>`;
+  $("tablero").innerHTML = FILAS.map(f => "<div>" + [...f].map(k => k === "⇧" ? b(k, k, `aria-label="Mayúsculas" aria-pressed="${mayus}"`) : k === "⌫" ? b(k, k, 'aria-label="Borrar"')
+    : b(k, mayus ? k.toUpperCase() : k)).join("") + "</div>").join("") +
+    `<div>${b(" ", "espacio", `class="f" style="grid-column:span ${destino.id === "tipos" ? 4 : 7}"`)}${destino.id === "tipos" ? b("\n", "Otra línea", 'class="f" style="grid-column:span 3"') : ""}${b("fin", "Listo", 'class="f" style="grid-column:span 3"')}</div>`;
+}
+function abrirTablero(id) {
+  const c = $(id);
+  if (destino === c) return cerrarTablero();
+  cerrarTablero();
+  c.blur(); c.setAttribute("inputmode", "none"); c.focus({ preventScroll: true });
+  c.setSelectionRange(c.value.length, c.value.length);
+  destino = c; mayus = iniciaPalabra(); pintarTablero();
+  $("tablero").hidden = false; document.body.classList.add("conTablero");
+  document.querySelector(`[data-abc=${id}]`).setAttribute("aria-pressed", true);
+  const y = c.getBoundingClientRect().bottom + 60 - (innerHeight - $("tablero").offsetHeight);
+  if (y > 0) scrollBy(0, y);
+}
+function cerrarTablero() {
+  clearInterval(borra);
+  if (!destino) return;
+  destino.removeAttribute("inputmode"); document.querySelector(`[data-abc=${destino.id}]`).setAttribute("aria-pressed", false);
+  destino = null; $("tablero").hidden = true; document.body.classList.remove("conTablero");
+}
+function insertar(c, t) {
+  const i = c.selectionStart, j = c.selectionEnd, cabe = c.maxLength > 0 ? c.maxLength - c.value.length + (j - i) : Infinity;
+  c.setRangeText(t.slice(0, Math.max(0, cabe)), i, j, "end");
+}
+function letra(k) {
+  const c = destino;
+  if (!c) return;
+  if (k === "fin") { c.blur(); return cerrarTablero(); }
+  if (k === "⇧") { mayus = !mayus; return pintarTablero(); }
+  if (k === "⌫") {
+    const i = c.selectionStart, j = c.selectionEnd;
+    if (j > i || i) c.setRangeText("", i === j ? i - 1 : i, j, "end");
+  } else insertar(c, mayus ? k.toUpperCase() : k);
+  const m = iniciaPalabra(); if (m !== mayus) { mayus = m; pintarTablero(); }
+}
+let toqueL = 0;
+const teclaL = e => e.target.closest("[data-l]")?.dataset.l;
+$("tablero").addEventListener("mousedown", e => e.preventDefault());   // no quitar el foco al campo
+$("tablero").addEventListener("pointerdown", e => {
+  const k = teclaL(e); if (e.button || !k || k === "fin") return;
+  toqueL = Date.now(); letra(k);
+  if (k === "⌫") { clearInterval(borra); const d = Date.now(); borra = setInterval(() => { if (Date.now() - d > 450) letra(k); }, 80); }
+});
+for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => clearInterval(borra));
+$("tablero").addEventListener("click", e => { const k = teclaL(e); if (k && (k === "fin" || Date.now() - toqueL > 1000)) letra(k); });
+
+// ---------- Dictado ----------
+let dictado = null;
+const avisoDictado = (id, t) => { $("dic-" + id).textContent = t; $("dic-" + id).hidden = !t; };
+function pararDictado() { if (dictado) dictado.fin(""); for (const id of CAMPOS) avisoDictado(id, ""); }
+function dictar(id) {
+  if (dictado) { const mismo = dictado.id === id; if (mismo) return dictado.rec.stop(); pararDictado(); }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, falla = "El dictado no funciona aquí. Usa el botón Abc.";
+  if (!SR) return avisoDictado(id, falla);
+  if (document.activeElement !== $(id)) $(id).setSelectionRange($(id).value.length, $(id).value.length);
+  cerrarAudio(); tipoAudio("auto");   // el modo de reproducción no deja usar el micrófono
+  const b = document.querySelector(`[data-mic=${id}]`), rec = new SR();
+  let texto = "", espera;
+  const d = dictado = { id, rec, fin(msg) {
+    if (dictado !== d) return;
+    dictado = null; clearTimeout(espera); b.setAttribute("aria-pressed", false);
+    try { rec.abort(); } catch {}
+    const t = texto.trim().replace(/\.$/, ""), c = $(id);
+    if (t) { const antes = c.value.slice(0, c.selectionStart); insertar(c, (antes && !/\s$/.test(antes) ? " " : "") + t); msg = ""; }
+    avisoDictado(id, msg);
+  } };
+  rec.lang = "es-CL"; rec.interimResults = true; rec.continuous = false;
+  rec.onstart = () => { clearTimeout(espera); avisoDictado(id, "Escuchando… Toca el micrófono para terminar."); };
+  rec.onresult = e => { texto = [...e.results].map(x => x[0].transcript).join(""); avisoDictado(id, "Escuchando: " + texto); };
+  rec.onerror = e => d.fin({ "not-allowed": "Falta el permiso del micrófono. Actívalo en Ajustes o usa el botón Abc.", "no-speech": "No se escuchó nada. Inténtalo de nuevo.",
+    network: "El dictado necesita internet. Usa el botón Abc." }[e.error] || falla);
+  rec.onend = () => d.fin("No se escuchó nada. Inténtalo de nuevo.");
+  b.setAttribute("aria-pressed", true); avisoDictado(id, "Abriendo el micrófono…");
+  espera = setTimeout(() => d.fin(falla), 15000);   // incluye el tiempo para aceptar el permiso
+  try { rec.start(); } catch { d.fin(falla); }
+}
+for (const id of CAMPOS) {   // agrega los botones Abc y micrófono a cada campo de texto
+  const c = $(id), caja = document.createElement("div"); caja.className = "campo";
+  c.after(caja); caja.append(c);
+  caja.insertAdjacentHTML("beforeend", `<button data-abc="${id}" aria-label="Teclado de letras" aria-pressed="false">Abc</button>
+    <button class="mic" data-mic="${id}" aria-label="Dictar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>`);
+  caja.insertAdjacentHTML("afterend", `<p id="dic-${id}" class="nota" role="status" hidden></p>`);
+  caja.querySelector("[data-abc]").addEventListener("click", () => abrirTablero(id));
+  caja.querySelector("[data-mic]").addEventListener("click", () => dictar(id));
+  c.addEventListener("focus", () => { if (destino && destino !== c) cerrarTablero(); });
+}
+
 // ---------- Teclado externo ----------
 // Con Num Lock apagado la tecla llega como flecha, Inicio, etc.: manda la posición física.
 // Si ni eso se distingue, en el conteo se traduce el nombre.
@@ -555,11 +715,18 @@ function leerTecla(e) {
 }
 // La tecla 000 envía tres ceros casi juntos. Cada 0 espera un instante: si llegan tres, no cuentan.
 const RAFAGA = 70;   // ms entre ceros; un dedo repite más lento
-let ceros = 0, reloj;
-function soltarCeros() {
+let ceros = [], reloj, vence = 0;   // momentos en que se pulsó cada 0, según el teclado
+function anotarCero(e) { ceros.push(e.timeStamp); esperarCeros(RAFAGA); }
+function esperarCeros(ms) { clearTimeout(reloj); vence = performance.now() + ms; reloj = setTimeout(soltarCeros, ms, true); }
+function soltarCeros(porReloj) {
+  // Si el teléfono venía atrasado, puede haber ceros en camino: se espera un poco más
+  if (porReloj && performance.now() - vence > 30) return esperarCeros(30);
   clearTimeout(reloj);
-  const n = ceros; ceros = 0;
-  if (n < 3) for (let i = 0; i < n && S.vista === "conteo"; i++) pulsar("0");
+  const t = ceros; ceros = [];
+  for (let i = 0, j; i < t.length; i = j) {
+    for (j = i + 1; j < t.length && t[j] - t[j - 1] <= RAFAGA; j++);
+    if (j - i < 3) for (let k = i; k < j && S.vista === "conteo"; k++) pulsar("0");
+  }
 }
 let previa = { k: "", t: 0, n: 0 };
 function mostrarTecla(e, k) {
@@ -586,13 +753,13 @@ document.addEventListener("keydown", e => {
   // Enter sobre un botón enfocado con Tab en el inicio o el resumen lo activa, como siempre
   if (k === "Enter" && S.vista !== "conteo" && !$("dlg").open && e.target.closest?.("button,summary")) return;
   e.preventDefault();
-  if ((e.repeat && !ceros) || Date.now() < bloqueo) return;
+  if ((e.repeat && !ceros.length) || Date.now() < bloqueo) return;
   if ($("dlg").open) { if (k === "Enter") responder(true); else if (k === "*") responder(false); return; }
   if (S.vista === "inicio") {
     if (/\d/.test(k) && S.id.length < 14) S.id += k; else if (k === "-" || k === "Backspace") S.id = S.id.slice(0, -1); else if (k === "Enter") return empezar(); else return error();
     $("id").value = S.id; $("aviso").hidden = true; guardar();
   } else if (S.vista === "conteo") {
-    if (k === "0" && S.teclado === "000") { ceros++; clearTimeout(reloj); reloj = setTimeout(soltarCeros, RAFAGA); return; }
+    if (k === "0" && S.teclado === "000") return anotarCero(e);
     soltarCeros();
     if (S.vista === "conteo" && !e.repeat) pulsar(k);
   } else if (k === "Enter") nueva(); else if (k === "-" || k === "Backspace") seguir(); else error();
