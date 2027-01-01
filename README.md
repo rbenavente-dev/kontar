@@ -24,7 +24,7 @@ En Android, abre el enlace en Chrome y elige **Instalar app** en el menú.
 | * | Descarta, o responde "no" | Igual |
 | 000 | No hace nada | – |
 
-El parlante activa o silencia los tonos. La primera vez abre una prueba, porque en algunos iPhone el sonido bloquea el teclado externo: ahí se elige un modo que no lo bloquee. Suena un tono largo cada 100 células y tres al llegar a la meta.
+El parlante activa o silencia los tonos. No suena con el iPhone en silencio. Suena un tono largo cada 100 células y tres al llegar a la meta.
 
 ## Escribir texto con el teclado numérico conectado
 

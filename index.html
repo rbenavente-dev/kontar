@@ -88,7 +88,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,Conso
 .par svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .par[aria-pressed=false]{background:#fff;color:#43217a}.par .si,.par[aria-pressed=false] .ondas{display:none}.par[aria-pressed=false] .si{display:inline}
 .tit{display:flex;align-items:center;justify-content:space-between;padding-block:11px}
-#oculto{position:fixed;top:0;left:0;width:2px;height:2px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
 #sinAudio{margin-top:10px;border:2px solid var(--go);font-weight:700}
 .campo{display:flex;gap:8px;align-items:flex-start}.campo>:first-child{flex:1}
 .campo button{flex:none;width:54px;padding:0;font-weight:700;display:grid;place-items:center}
@@ -140,17 +139,6 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
   <button id="volverT" hidden>Volver sin cambiar</button>
 </main>
 
-<main id="prueba" tabindex="-1" hidden>
-  <h1>Prueba de sonido y teclado</h1>
-  <p>En algunos iPhone el sonido bloquea el teclado. Con el teclado conectado, prueba cada modo y elige uno en que lleguen las 20 teclas y las oigas.</p>
-  <p class="me" style="font-size:48px;line-height:1.1"><span id="pNum"></span> <span class="nota" style="font-size:20px">de 20</span></p>
-  <p id="pTxt" role="status" style="font-weight:700;min-height:3em"></p>
-  <div class="op" id="modos"></div>
-  <p><button class="go" id="usar" hidden></button></p>
-  <p class="fila"><button id="copiarP">Copiar resultados</button><button id="cerrarP">Salir</button></p>
-  <p id="copiadoP" class="nota" role="status"></p>
-</main>
-
 <main id="inicio" tabindex="-1" hidden>
   <h1 class="tit">Kontar <button class="par" aria-label="Sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="si" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></h1>
   <label for="id">ID</label>
@@ -177,7 +165,7 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
     <p class="fila"><button id="addOp">Agregar</button><button id="delOp">Quitar el elegido</button></p></details>
   <details><summary>Teclado</summary>
     <p>Elegido: <b id="verTec"></b></p>
-    <p class="fila"><button id="editarTec">Cambiar teclado</button><button id="verPrueba">Probar sonido y teclado</button></p>
+    <p><button id="editarTec">Cambiar teclado</button></p>
     <div id="probar" tabindex="0"><b>Probar las teclas</b><br>Toca este recuadro y pulsa las teclas una por una.
       <p class="me" id="tecla" role="status">Todavía no llega ninguna tecla</p></div></details>
   <details><summary>Conteos guardados en este teléfono</summary>
@@ -216,7 +204,6 @@ dialog p{font-size:20px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
   <details class="sep"><summary>Ver texto del informe</summary><pre id="texto"></pre></details>
 </main>
 
-<input id="oculto" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-hidden="true" tabindex="-1">
 <input type="file" id="archivo" accept=".json,application/json" hidden>
 <div id="tablero" role="group" aria-label="Teclado de letras" hidden></div>
 <dialog id="dlg"><p id="dlgT"></p><div class="fila"><button id="dlgNo">No</button><button id="dlgSi" class="go" style="min-height:48px">Sí</button></div></dialog>
@@ -263,11 +250,11 @@ const tec = () => TECLADOS[S.teclado] ? S.teclado : "no";
 // Qué hace cada tecla de control en el teclado elegido
 const accion = k => ({ "+": "Página", "*": "Descartar", Enter: "Terminar", Backspace: "Deshacer",
   "-": tec() === "000" ? "Restar" : "Deshacer", "/": tec() === "000" ? "" : "Restar" })[k] || "";
-const VISTAS = ["instalar", "datos", "teclado", "prueba", "inicio", "conteo", "resumen"];
+const VISTAS = ["instalar", "datos", "teclado", "inicio", "conteo", "resumen"];
 
 // ---------- Estado, guardado en este teléfono ----------
 const LL = "contador-celulas-v1";
-let S = { vista: "inicio", inst: "", id: "", pl: 0, meta: 100, otra: "", op: 0, sonido: false, modo: "", vuelta: "inicio",
+let S = { vista: "inicio", inst: "", id: "", pl: 0, meta: 100, otra: "", op: 0, sonido: true, audioListo: false,
           ops: [], propias: [], hist: [], c: null, teclado: "", sitio: "", celu: "", sinInstalar: false };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(LL)) || {}); } catch {}
 const guardar = () => { try { localStorage.setItem(LL, JSON.stringify(S)); return true; } catch { return false; } };
@@ -284,31 +271,22 @@ function relME(c) {
 const fecha = t => new Date(t).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" });
 
 // ---------- Sonido ----------
-// En iPhone, el audio activo puede bloquear el teclado externo. Hay varias formas de emitir sonido y
-// cada persona usa la que le funciona, según la prueba. campo: mantiene activo un campo de texto oculto.
-const MODOS = { "1": { tipo: "ambient" }, "2": { tipo: "auto" }, "3": { tipo: "ambient", campo: true }, "4": { tipo: "playback", campo: true }, "5": { tipo: "auto", elem: true } };
-let enPrueba = "";   // modo que se está probando; "0" es sin sonido
-const modo = () => MODOS[enPrueba || S.modo];
-const suena = () => enPrueba ? enPrueba !== "0" : S.sonido && !!S.modo;
+// En iPhone, el tipo de audio "playback" deja de entregar las teclas del teclado externo (probado en iOS 26.6).
+// Con "ambient" llegan todas; a cambio, no suena con el iPhone en silencio.
 let au, tonos = {}, audio = "no", ultimo = 0, quieto = 0, desde = 0, vigila, apaga;   // audio: no, prep, ok, roto
 const tipoAudio = t => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} };
 function estadoAudio(e) { audio = e; if (S.vista === "conteo") pintarAudio(); }
 function cerrarAudio() {
   clearInterval(vigila); clearTimeout(apaga);
   if (au) { au.close().catch(() => {}); au = null; tipoAudio("auto"); }
-  for (const t in tonos) if (tonos[t].src) { tonos[t].pause(); URL.revokeObjectURL(tonos[t].src); }
   tonos = {}; audio = "no";
 }
 function encender() {   // solo desde un toque o una tecla fuera del conteo
   clearTimeout(apaga);
-  if (!suena() || (audio === "ok" && (modo().elem || au.state === "running"))) return;
+  if (!S.sonido || (audio === "ok" && au.state === "running")) return;
   cerrarAudio();
   try {
-    tipoAudio(modo().tipo);
-    if (modo().elem) {   // cada elemento se habilita reproduciéndolo una vez en silencio
-      for (const t in TONOS) { const a = new Audio(archivoDe(t)); a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {}); tonos[t] = a; }
-      return estadoAudio("ok");
-    }
+    tipoAudio("ambient");
     au = new (window.AudioContext || window.webkitAudioContext)();
     au.resume().catch(() => {});
     revisarAudio();
@@ -332,74 +310,32 @@ function onda(t, hz) {
   for (const [f, ms] of TONOS[t]) for (let n = Math.floor(hz * ms / 1000), j = 0; j < n && i < d.length; j++, i++) d[i] = f ? (j * f / hz % 1 < .5 ? .06 : -.06) : 0;
   return d;
 }
-function archivoDe(t) {   // el tono como archivo WAV
-  const hz = 22050, d = onda(t, hz), v = new DataView(new ArrayBuffer(44 + d.length * 2)), txt = (p, x) => [...x].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
-  txt(0, "RIFF"); v.setUint32(4, 36 + d.length * 2, true); txt(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, "data"); v.setUint32(40, d.length * 2, true);
-  d.forEach((x, i) => v.setInt16(44 + i * 2, x * 32767, true));
-  return URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" }));
-}
 function bip(t, yaViene) {
-  if (!suena()) return;
-  if (modo().elem) { const a = tonos[t]; if (a) { if (!yaViene) a.muted = false; a.currentTime = 0; a.play().catch(() => {}); } return; }
+  if (!S.sonido) return;
   if (!au || (au.state !== "running" && !yaViene)) return;
   if (!tonos[t]) { const d = onda(t, au.sampleRate); tonos[t] = au.createBuffer(1, d.length, au.sampleRate); tonos[t].getChannelData(0).set(d); }
   const o = au.createBufferSource(); o.buffer = tonos[t]; o.connect(au.destination); o.start();
 }
 const error = () => bip("error");
 function pintarAudio() {
-  const aviso = restando ? "Restar: elige la célula" : suena() && audio === "prep" ? "Preparando sonido…" : "";
+  const aviso = restando ? "Restar: elige la célula" : S.sonido && audio === "prep" ? "Preparando sonido…" : "";
   $("modo").textContent = aviso; $("modo").hidden = !aviso;
-  $("sinAudio").hidden = !suena() || (audio !== "roto" && audio !== "no");
+  $("sinAudio").hidden = !S.sonido || (audio !== "roto" && audio !== "no");
 }
 function pintarParlantes() {
   for (const b of document.querySelectorAll(".par")) { b.setAttribute("aria-pressed", S.sonido); b.title = S.sonido ? "Silenciar" : "Activar sonido"; }
 }
 for (const b of document.querySelectorAll(".par")) b.addEventListener("click", () => {
-  if (!S.modo) return abrirPrueba();   // antes de activarlo hay que saber qué modo no bloquea el teclado
   S.sonido = !S.sonido; guardar(); pintarParlantes();
   if (S.sonido) { encender(); bip("cuenta", true); if (S.vista !== "conteo") apagarLuego(); } else cerrarAudio();
-  if (S.vista === "conteo") { pintarAudio(); enfocar(); }
+  if (S.vista === "conteo") pintarAudio();
 });
 const apagarLuego = () => { clearTimeout(apaga); apaga = setTimeout(cerrarAudio, 1500); };
 document.addEventListener("click", () => { if (S.vista === "conteo" && (audio === "roto" || audio === "no")) encender(); });
 // Al volver de otra app se recupera el audio de inmediato, sin esperar a una tecla
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden || S.vista !== "conteo" || !suena() || !au) return;
+  if (document.hidden || S.vista !== "conteo" || !S.sonido || !au) return;
   au.resume().catch(() => {}); revisarAudio();
-});
-
-// Campo oculto: algunos modos lo mantienen activo para que el iPhone entregue las teclas como al escribir
-const usaCampo = () => suena() && modo().campo && (S.vista === "conteo" || S.vista === "prueba") && !$("dlg").open;
-function enfocar() { if (usaCampo()) $("oculto").focus({ preventScroll: true }); else if (document.activeElement === $("oculto")) $("oculto").blur(); }
-$("oculto").addEventListener("blur", () => setTimeout(enfocar, 50));
-document.addEventListener("click", () => setTimeout(enfocar));
-
-// ---------- Prueba de sonido y teclado ----------
-let notas = {};   // por modo: teclas y textos que llegaron
-function abrirPrueba() { S.vuelta = S.vista; notas = {}; ver("prueba"); }
-function verPrueba() {
-  const ya = notas[enPrueba];
-  $("modos").innerHTML = Object.keys({ 0: 1, ...MODOS }).map(m => { const n = notas[m];
-    return `<button data-m="${m}" aria-pressed="${m === enPrueba}"><b>${m === "0" ? "Sin sonido" : "Modo " + m}</b><br>${!n ? "Sin probar" : n.k + " de 20 teclas" + (n.k >= 20 ? " ✓" : "")}</button>`; }).join("");
-  $("pNum").textContent = ya ? ya.k : "–";
-  $("pTxt").textContent = !ya ? "Toca “Sin sonido” para partir." : !ya.listo ? "Espera un momento…" : ya.k >= 20 ? "Llegaron todas. ¿Las oíste? Sigue con el próximo." : "Pulsa en el teclado 1 2 3 4 5 6 7 8 9 dos veces, y luego 1 2.";
-  $("usar").hidden = !ya || enPrueba === "0" || ya.k < 20; $("usar").textContent = "Usar el modo " + enPrueba;
-}
-function probarModo(m) {
-  cerrarAudio(); enPrueba = m;
-  const n = notas[m] = { k: 0, t: 0, listo: false };
-  encender(); bip("cuenta", true); enfocar(); verPrueba();
-  setTimeout(() => { n.listo = true; if (notas[enPrueba] === n) verPrueba(); }, 1500);
-}
-$("modos").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) probarModo(b.dataset.m); });
-$("usar").addEventListener("click", () => { S.modo = enPrueba; S.sonido = true; cerrarPrueba(); });
-$("cerrarP").addEventListener("click", () => cerrarPrueba());
-function cerrarPrueba() { enPrueba = ""; cerrarAudio(); const v = S.vuelta; if (v === "conteo") encender(); ver(v); }
-$("oculto").addEventListener("input", e => { e.target.value = ""; if (S.vista === "prueba" && notas[enPrueba]) notas[enPrueba].t++; });
-$("copiarP").addEventListener("click", async () => {
-  const t = "Kontar, prueba de sonido\n" + Object.entries(notas).map(([m, n]) => `Modo ${m}: teclas ${n.k}, textos ${n.t}`).join("\n") + "\n" + navigator.userAgent;
-  try { await navigator.clipboard.writeText(t); $("copiadoP").textContent = "Resultados copiados."; } catch { $("copiadoP").textContent = t; }
 });
 
 // Pedir que la pantalla no se apague; si el teléfono no lo permite, se sigue igual
@@ -420,10 +356,10 @@ function ver(v) {
   restando = false;
   S.vista = v; guardar();
   for (const x of VISTAS) $(x).hidden = x !== v;
-  ({ instalar() {}, datos: verDatos, teclado: verTeclado, prueba: verPrueba, inicio: verInicio, conteo: verConteo, resumen: verResumen })[v]();
+  ({ instalar() {}, datos: verDatos, teclado: verTeclado, inicio: verInicio, conteo: verConteo, resumen: verResumen })[v]();
   pantallaEncendida(v === "conteo"); pintarParlantes(); cerrarTablero();
   if (v !== "conteo" && au) apagarLuego();
-  scrollTo(0, 0); $(v).focus({ preventScroll: true }); enfocar();
+  scrollTo(0, 0); $(v).focus({ preventScroll: true });
 }
 const opciones = (caja, lista, sel) => $(caja).innerHTML =
   lista.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === sel}">${esc(t)}</button>`).join("");
@@ -565,7 +501,7 @@ function pulsar(k) {   // una tecla del conteo, venga del teclado o de la pantal
 }
 let alSi;
 function preguntar(t, f) { alSi = f; $("dlgT").textContent = t; $("dlg").showModal(); }
-function responder(si) { $("dlg").close(); if (si) alSi(); enfocar(); }
+function responder(si) { $("dlg").close(); if (si) alSi(); }
 function terminar() { if (restando) restar(); total(S.c) ? preguntar(`¿Terminar con ${total(S.c)} células?`, cerrar) : error(); }
 function descartar() { if (restando) restar(); preguntar("¿Descartar este conteo?", () => { S.c = null; ver("inicio"); }); }
 
@@ -624,7 +560,6 @@ alTocar("seguir", seguir); alTocar("nueva", nueva);
 alTocar("guardarDatos", guardarDatos); alTocar("editarDatos", () => ver("datos")); alTocar("volver", () => ver("inicio"));
 alTocar("sinInstalar", () => { S.sinInstalar = true; ver("inicio"); });
 alTocar("teclados", e => { const b = e.target.closest("[data-t]"); if (b) { S.teclado = b.dataset.t; ver("inicio"); } });
-alTocar("verPrueba", abrirPrueba);
 alTocar("editarTec", () => ver("teclado")); alTocar("volverT", () => ver("inicio"));
 alTocar("cajaMed", e => { const b = e.target.closest("[data-g]"); if (b) { const [g, v] = elegir(S, b); S[g] = v; guardar(); verInicio(); } });
 alTocar("rCorr", e => {
@@ -772,11 +707,6 @@ document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = leerTecla(e);
   if (e.target.id === "probar") { if (k !== "Tab") { e.preventDefault(); mostrarTecla(e, k); } return; }
-  if (S.vista === "prueba") {
-    const n = notas[enPrueba];
-    if (/^\d$/.test(k) && !e.repeat && n?.listo) { n.k++; bip("cuenta"); verPrueba(); }
-    return;   // sin preventDefault: así se sabe si el carácter también llega como texto
-  }
   if (S.vista === "instalar" || S.vista === "teclado") return;
   if (S.vista === "datos") {
     if (k !== "Enter" || e.isComposing) return;
@@ -784,7 +714,7 @@ document.addEventListener("keydown", e => {
     else if (e.target.id === "inst" || e.target.id === "op1") { e.preventDefault(); guardarDatos(); }
     return;
   }
-  const campo = e.target.closest?.("input:not([type=checkbox],#oculto),textarea,select");
+  const campo = e.target.closest?.("input:not([type=checkbox]),textarea,select");
   if (campo) { if (k === "Enter" && (campo.id === "id" || campo.id === "otra")) { e.preventDefault(); campo.blur(); empezar(); } return; }
   if (!/^([0-9.+*/-]|Enter|Backspace)$/.test(k)) return;
   // Enter sobre un botón enfocado con Tab en el inicio o el resumen lo activa, como siempre
@@ -803,8 +733,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- Arranque ----------
-if (!S.modo) S.sonido = false;   // hasta elegir un modo que no bloquee el teclado
-if (S.vista === "prueba") S.vista = S.vuelta;
+if (!S.audioListo) { S.sonido = S.audioListo = true; delete S.modo; delete S.vuelta; }   // una versión anterior lo dejó apagado
+if (!VISTAS.includes(S.vista)) S.vista = S.c ? "conteo" : "inicio";
 const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const instalada = navigator.standalone || matchMedia("(display-mode:standalone)").matches;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
